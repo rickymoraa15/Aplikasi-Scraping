@@ -1,0 +1,1975 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Claim Part Destruction</title>
+
+  <!-- PWA Meta Tags (Android & iOS) -->
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Claim Part" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+
+  <!-- Tailwind CSS & Libraries -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    /* Anti-blokir file input untuk Android, iOS, & APK WebView (TIDAK pakai display:none) */
+    .sr-only-file {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .drop-active {
+      border-color: #f59e0b !important;
+      background-color: #fffbeb !important;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-md" style="padding-top: env(safe-area-inset-top);">
+    <div class="max-w-5xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-amber-500 flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="clipboard-check" class="w-4 h-4 text-slate-950"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold leading-tight truncate">Claim Part Destruction</h1>
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-300">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
+            <span id="deviceBadge" class="truncate">Privat • Lokal</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Tombol Install PWA (muncul otomatis di Android/iOS jika belum terpasang) -->
+        <button id="btnInstallApp" onclick="handleInstallClick()" class="hidden items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Install</span>
+        </button>
+
+        <button onclick="openSettingsModal()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition" title="Pengaturan">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ACTION & PROGRESS BAR -->
+  <section class="bg-white border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-3 sm:px-4 py-3 space-y-3">
+      <!-- Primary Actions -->
+      <div class="grid grid-cols-3 gap-2">
+        <label class="relative flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-800 text-xs sm:text-sm font-semibold cursor-pointer transition select-none">
+          <input type="file" id="importFileInput" accept=".xlsx,.xls,.csv" class="sr-only-file" onchange="handleImportFile(this)" />
+          <i data-lucide="file-up" class="w-4 h-4 text-blue-600 shrink-0"></i>
+          <span class="truncate">Import Excel</span>
+        </label>
+
+        <button onclick="openPartModal()" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-700 text-white text-xs sm:text-sm font-semibold transition">
+          <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate">Tambah Part</span>
+        </button>
+
+        <button id="btnExportExcel" onclick="exportToExcel(false)" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition disabled:opacity-50">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate">Export Excel</span>
+        </button>
+      </div>
+
+      <!-- Progress + Auto-Export Toggle -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="font-semibold text-slate-700" id="progressLabel">0 / 0 Part Lengkap (0%)</span>
+            <span class="text-slate-500" id="photoCountLabel">0 foto</span>
+          </div>
+          <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+            <div id="progressBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+        <label class="flex items-center justify-between sm:justify-end gap-2 pt-1 sm:pt-0 sm:pl-3 sm:border-l border-slate-200 cursor-pointer select-none shrink-0">
+          <span class="text-xs font-medium text-slate-600">Auto-Export 100%</span>
+          <input type="checkbox" id="autoExportToggle" onchange="toggleAutoExport(this.checked)" class="w-4 h-4 accent-emerald-600 rounded" />
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2-TAB NAVIGATION -->
+  <nav class="bg-white border-b border-slate-200 sticky top-14 z-20">
+    <div class="max-w-5xl mx-auto px-3 sm:px-4 grid grid-cols-2">
+      <button id="tabBtnList" onclick="switchTab('list')" class="py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-slate-900 text-slate-900 flex items-center justify-center gap-1.5 transition">
+        <i data-lucide="list" class="w-4 h-4"></i>
+        <span>Daftar Part</span>
+        <span id="badgeCount" class="px-1.5 py-0.5 text-[10px] rounded-full bg-slate-900 text-white">0</span>
+      </button>
+      <button id="tabBtnPhoto" onclick="switchTab('photo')" class="py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center justify-center gap-1.5 transition">
+        <i data-lucide="camera" class="w-4 h-4"></i>
+        <span>Mode Foto</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-4 py-4">
+
+    <!-- TAB 1: DAFTAR PART -->
+    <div id="viewList" class="space-y-3">
+      <!-- Search & Dynamic Filters -->
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+        <div class="relative sm:col-span-6">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input type="text" id="searchInput" oninput="onFilterChange()" placeholder="Cari No. Claim, SAP No, Nama Part, VIN..." class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/20 focus:border-slate-400" />
+        </div>
+        <div class="grid grid-cols-2 sm:col-span-6 gap-2">
+          <select id="filterModel" onchange="onFilterChange()" class="px-2.5 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/20">
+            <option value="">Semua Tipe Mobil</option>
+          </select>
+          <select id="filterStatus" onchange="onFilterChange()" class="px-2.5 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/20">
+            <option value="">Semua Status</option>
+            <option value="incomplete">Belum Lengkap</option>
+            <option value="complete">Lengkap (3/3)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center space-y-3">
+        <div class="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto text-slate-400">
+          <i data-lucide="inbox" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h2 class="text-sm font-bold text-slate-800">Belum Ada Data di Perangkat Ini</h2>
+          <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+            Data tersimpan 100% privat di HP/laptop Anda. Import file Excel/CSV atau tambah part secara manual untuk mulai.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <label class="relative inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold cursor-pointer">
+            <input type="file" accept=".xlsx,.xls,.csv" class="sr-only-file" onchange="handleImportFile(this)" />
+            <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
+            <span>Import Excel / List Scraping</span>
+          </label>
+          <button onclick="openPartModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Input Manual</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- List Cards Container -->
+      <div id="partListContainer" class="space-y-3"></div>
+
+      <!-- Pagination -->
+      <div id="paginationBar" class="hidden items-center justify-between bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs">
+        <button id="btnPrevPage" onclick="changePage(-1)" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 font-semibold disabled:opacity-40">Sebelumnya</button>
+        <span id="pageInfo" class="font-medium text-slate-600">Halaman 1 / 1</span>
+        <button id="btnNextPage" onclick="changePage(1)" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 font-semibold disabled:opacity-40">Berikutnya</button>
+      </div>
+    </div>
+
+    <!-- TAB 2: MODE FOTO BERUNTUN -->
+    <div id="viewPhoto" class="hidden space-y-3">
+      <div id="photoModeEmpty" class="hidden bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center text-xs text-slate-500">
+        Tambahkan atau import data part terlebih dahulu untuk menggunakan Mode Foto.
+      </div>
+      <div id="photoModeContent" class="hidden space-y-3">
+        <!-- Stepper Top Bar -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-3 flex items-center justify-between gap-2">
+          <button onclick="stepPhotoMode(-1)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-xs font-semibold flex items-center gap-1">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            <span>Prev</span>
+          </button>
+          <div class="text-center min-w-0">
+            <div id="pmCounter" class="text-xs font-bold text-slate-900">Part 1 / 1</div>
+            <button onclick="jumpToNextIncomplete()" class="text-[11px] text-amber-600 font-semibold hover:underline">Loncat ke Belum Lengkap</button>
+          </div>
+          <button onclick="stepPhotoMode(1)" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1">
+            <span>Next</span>
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Active Part Card -->
+        <div id="pmCardContainer"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL: TAMBAH / EDIT PART -->
+  <div id="partModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="partModalTitle" class="text-sm font-bold text-slate-900">Tambah Data Part</h3>
+        <button onclick="closePartModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="partForm" onsubmit="savePartForm(event)" class="p-4 overflow-y-auto space-y-3 text-xs sm:text-sm">
+        <input type="hidden" id="fId" />
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">DMS Claim No. *</label>
+            <input type="text" id="fClaimNo" required placeholder="Contoh: APID04DZ..." class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">SAP NO. *</label>
+            <input type="text" id="fSapNo" required placeholder="Contoh: 14876045-00" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Spare Part Name *</label>
+          <input type="text" id="fPartName" required placeholder="Nama spare part..." class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900" />
+        </div>
+
+        <!-- Dynamic Vehicle Model Input (Bisa pilih hasil import ATAU ketik tipe baru) -->
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Vehicle Model (Ketik baru atau pilih dari data Anda)</label>
+          <input type="text" id="fVehicleModel" list="vehicleModelDatalist" placeholder="Ketik tipe mobil (misal: D9 EV, Atto 3, M6 EV...)" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900" />
+          <datalist id="vehicleModelDatalist"></datalist>
+          <div id="modelQuickChips" class="flex flex-wrap gap-1.5 mt-1.5"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">VIN (Opsional)</label>
+            <input type="text" id="fVin" placeholder="No. Rangka (untuk pencarian)" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Qty / Number</label>
+            <input type="number" id="fQty" min="1" value="1" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Need Destroy</label>
+            <select id="fNeedDestroy" class="w-full px-2.5 py-2 border border-slate-200 rounded-xl bg-white">
+              <option value="YES">YES</option>
+              <option value="NO">NO</option>
+              <option value="">(Kosong)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Destroyed</label>
+            <select id="fDestroyed" class="w-full px-2.5 py-2 border border-slate-200 rounded-xl bg-white">
+              <option value="YES">YES</option>
+              <option value="NO">NO</option>
+              <option value="">(Kosong)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Destroyed Time</label>
+            <input type="text" id="fDestroyedTime" placeholder="YYYY.MM.DD" class="w-full px-2.5 py-2 border border-slate-200 rounded-xl" />
+          </div>
+        </div>
+
+        <!-- Identitas Cabang (Mengikuti data user, tidak dipaksa default bawaan) -->
+        <div class="grid grid-cols-3 gap-2 pt-1 border-t border-slate-100">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Market</label>
+            <input type="text" id="fMarket" placeholder="Contoh: INDONESIA" class="w-full px-2.5 py-2 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Branch / Dealer</label>
+            <input type="text" id="fBranch" placeholder="Nama Cabang" class="w-full px-2.5 py-2 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Dealer / Brand</label>
+            <input type="text" id="fDealer" placeholder="Contoh: BYD / DENZA" class="w-full px-2.5 py-2 border border-slate-200 rounded-xl" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Claim Report / Keterangan</label>
+          <textarea id="fClaimReport" rows="2" placeholder="Opsional (misal: diambil ATPM / keterangan khusus)" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900"></textarea>
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closePartModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700">Batal</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 font-semibold text-white">Simpan Part</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: KONFIRMASI IMPORT -->
+  <div id="importModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">Konfirmasi Import File</h3>
+        <button onclick="closeImportModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
+          <div class="flex justify-between"><span class="text-slate-500">File:</span><span id="impFileName" class="font-semibold text-slate-900 truncate max-w-[200px]">-</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">Format Terdeteksi:</span><span id="impFormat" class="font-semibold text-blue-600">-</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">Jumlah Part:</span><span id="impRowCount" class="font-bold text-slate-900">0</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">Foto Tertanam:</span><span id="impPhotoCount" class="font-bold text-emerald-600">0 foto</span></div>
+          <div class="flex justify-between items-start gap-2"><span class="text-slate-500 shrink-0">Tipe Mobil:</span><span id="impModels" class="font-medium text-slate-700 text-right">-</span></div>
+        </div>
+
+        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200/80 cursor-pointer">
+          <input type="checkbox" id="impUpdateDup" checked class="w-4 h-4 accent-amber-600" />
+          <span class="text-slate-700">Saat <b>Gabungkan</b>, perbarui data/foto jika No. Claim sudah ada</span>
+        </label>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="executeImport('replace')" class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold">Muat Ulang (Ganti)</button>
+          <button onclick="executeImport('merge')" class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold">Gabungkan Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PENGATURAN (SIMPEL & RINGKAS) -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">Pengaturan Perangkat Ini</h3>
+        <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-4 text-xs">
+        <!-- Info Isolasi & Persistensi -->
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-1">
+          <div class="font-bold text-emerald-900 flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            <span>Data 100% Privat per Perangkat</span>
+          </div>
+          <p class="text-emerald-800/90 leading-relaxed">
+            ID Perangkat: <b id="setDeviceId">-</b> • Status: <b id="setPersistStatus">Memeriksa...</b>
+          </p>
+        </div>
+
+        <!-- Default Identitas (Kosong sampai user isi atau otomatis dari file import) -->
+        <div class="space-y-2.5">
+          <div class="font-bold text-slate-800">Default Input Manual (Otomatis ikuti data import)</div>
+          <div>
+            <label class="block text-[11px] text-slate-500 mb-1">Market</label>
+            <input type="text" id="sMarket" placeholder="Kosong (otomatis ikut import / isi sendiri)" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-500 mb-1">General Dealer / Branch</label>
+            <input type="text" id="sBranch" placeholder="Kosong (otomatis ikut import / isi sendiri)" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-500 mb-1">Dealer / Brand</label>
+            <input type="text" id="sDealer" placeholder="Kosong (otomatis ikut import / isi sendiri)" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+          </div>
+        </div>
+
+        <!-- Opsi Export Foto -->
+        <div class="space-y-2 pt-2 border-t border-slate-100">
+          <div class="font-bold text-slate-800">Tampilan Foto di Excel</div>
+          <select id="sPhotoMode" class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white">
+            <option value="stretch">Penuh 100% Sekolom — Utuh Tanpa Terpotong (Rekomendasi)</option>
+            <option value="cover">Penuh 100% Sekolom — Crop Proporsional</option>
+          </select>
+          <label class="flex items-center gap-2 cursor-pointer pt-1">
+            <input type="checkbox" id="sIncludeExample" class="w-4 h-4 accent-slate-900" />
+            <span class="text-slate-700">Sertakan baris contoh ("For example") di Baris 2</span>
+          </label>
+        </div>
+
+        <button onclick="saveSettings()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold">Simpan Pengaturan</button>
+
+        <!-- Backup & Reset -->
+        <div class="space-y-2 pt-3 border-t border-slate-200">
+          <div class="font-bold text-slate-800">Cadangan & Pembersihan Data</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="backupJSON()" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold flex items-center justify-center gap-1.5">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Backup JSON</span>
+            </button>
+            <label class="relative py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold flex items-center justify-center gap-1.5 cursor-pointer">
+              <input type="file" accept=".json" class="sr-only-file" onchange="restoreJSON(this)" />
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>Restore JSON</span>
+            </label>
+          </div>
+          <button onclick="clearAllData()" class="w-full py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-semibold border border-red-200">Hapus Semua Data Perangkat Ini</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LIGHTBOX FOTO -->
+  <div id="lightboxModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 flex flex-col items-center justify-center p-4">
+    <div class="w-full max-w-2xl flex items-center justify-between text-white mb-3">
+      <span id="lbTitle" class="text-xs sm:text-sm font-semibold truncate">Pratinjau Foto</span>
+      <button onclick="closeLightbox()" class="p-2 rounded-lg bg-white/10 hover:bg-white/20">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <div class="flex-1 flex items-center justify-center w-full max-w-2xl overflow-hidden">
+      <img id="lbImage" src="" alt="Preview" class="max-h-[70vh] max-w-full rounded-xl object-contain shadow-2xl" />
+    </div>
+    <div class="flex items-center gap-2 mt-4">
+      <button onclick="rotateLightboxPhoto()" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold flex items-center gap-1.5">
+        <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+        <span>Putar 90°</span>
+      </button>
+      <button onclick="downloadLightboxPhoto()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1.5">
+        <i data-lucide="download" class="w-4 h-4"></i>
+        <span>Unduh</span>
+      </button>
+      <button onclick="deleteLightboxPhoto()" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-semibold flex items-center gap-1.5">
+        <i data-lucide="trash-2" class="w-4 h-4"></i>
+        <span>Hapus</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: PANDUAN INSTALL IPHONE (iOS) -->
+  <div id="iosInstallModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-5 space-y-3 text-xs">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">Install di iPhone / iPad</h3>
+        <button onclick="document.getElementById('iosInstallModal').classList.add('hidden')" class="p-1 text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-slate-600">Agar aplikasi tampil layar penuh dan data tidak terhapus otomatis oleh Safari:</p>
+      <ol class="list-decimal pl-4 space-y-2 text-slate-800">
+        <li>Ketuk tombol <b>Share</b> (ikon kotak dengan panah ke atas) di bagian bawah Safari.</li>
+        <li>Geser ke bawah lalu pilih <b>Add to Home Screen</b> (Tambah ke Layar Utama).</li>
+        <li>Ketuk <b>Add</b> — aplikasi langsung muncul seperti aplikasi asli di layar utama.</li>
+      </ol>
+      <button onclick="document.getElementById('iosInstallModal').classList.add('hidden')" class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-semibold">Mengerti</button>
+    </div>
+  </div>
+
+  <!-- LOADING OVERLAY -->
+  <div id="loadingOverlay" class="hidden fixed inset-0 z-[60] bg-slate-950/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl px-5 py-4 shadow-xl flex items-center gap-3 max-w-xs w-full">
+      <div class="w-5 h-5 border-2 border-slate-900 border-t-transparent rounded-full animate-spin shrink-0"></div>
+      <span id="loadingText" class="text-xs font-semibold text-slate-800">Memproses...</span>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[70] space-y-2 pointer-events-none w-[90%] max-w-sm"></div>
+
+  <script>
+    // =========================================================
+    // 1. STATE & INDEXEDDB (1 PERANGKAT = 1 DATABASE PRIVAT)
+    // =========================================================
+    const DB_NAME = 'claim_part_destruction_pwa_v1';
+    const DB_VERSION = 1;
+    const PAGE_SIZE = 15;
+
+    let db = null;
+    let items = [];
+    let settings = {
+      market: '',
+      branch: '',
+      dealer: '',
+      photoMode: 'stretch',
+      includeExample: true,
+      autoExport: true,
+      customModels: []
+    };
+    let deviceId = '';
+    let activeTab = 'list';
+    let currentPage = 1;
+    let photoModeIndex = 0;
+    let pendingImport = null;
+    let lightboxState = null;
+    let deferredInstallPrompt = null;
+    let autoExportTriggered = false;
+
+    const SLOTS = [
+      { key: 'before', label: 'Sebelum', fullLabel: 'Photo before destroy', color: 'blue' },
+      { key: 'after',  label: 'Sesudah', fullLabel: 'Photo after destroy',  color: 'emerald' },
+      { key: 'label',  label: 'Label / SN', fullLabel: 'Material label or SN', color: 'amber' }
+    ];
+
+    function getOrCreateDeviceId() {
+      let id = localStorage.getItem('cpd_device_id');
+      if (!id) {
+        id = 'DEV-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+        localStorage.setItem('cpd_device_id', id);
+      }
+      return id;
+    }
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains('items')) {
+            d.createObjectStore('items', { keyPath: 'id' });
+          }
+          if (!d.objectStoreNames.contains('meta')) {
+            d.createObjectStore('meta', { keyPath: 'key' });
+          }
+        };
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function dbGetAllItems() {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('items', 'readonly');
+        const req = tx.objectStore('items').getAll();
+        req.onsuccess = () => {
+          const arr = req.result || [];
+          arr.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+          resolve(arr);
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbPutItem(item) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('items', 'readwrite');
+        tx.objectStore('items').put(item);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function dbDeleteItem(id) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('items', 'readwrite');
+        tx.objectStore('items').delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function dbReplaceAllItems(newItems) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('items', 'readwrite');
+        const store = tx.objectStore('items');
+        store.clear();
+        newItems.forEach((it, idx) => {
+          it.order = idx;
+          store.put(it);
+        });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function dbGetMeta(key) {
+      return new Promise((resolve) => {
+        const tx = db.transaction('meta', 'readonly');
+        const req = tx.objectStore('meta').get(key);
+        req.onsuccess = () => resolve(req.result ? req.result.value : null);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function dbSetMeta(key, value) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('meta', 'readwrite');
+        tx.objectStore('meta').put({ key, value });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    // =========================================================
+    // 2. PWA SERVICE WORKER, STORAGE PERSIST & INSTALL PROMPT
+    // =========================================================
+    async function initPWA() {
+      // Register Service Worker
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        try {
+          await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+        } catch (err) {
+          console.warn('SW register warning:', err);
+        }
+      }
+
+      // Request Persistent Storage (Lindungi IndexedDB di iOS & Android)
+      let persistText = 'Lokal Standar';
+      if (navigator.storage && navigator.storage.persist) {
+        try {
+          const already = await navigator.storage.persisted();
+          const granted = already || await navigator.storage.persist();
+          persistText = granted ? 'Dilindungi (Persistent)' : 'Lokal Privat';
+        } catch (_) {}
+      }
+      if (navigator.storage && navigator.storage.estimate) {
+        try {
+          const est = await navigator.storage.estimate();
+          const usedMB = ((est.usage || 0) / (1024 * 1024)).toFixed(1);
+          persistText += ` • ${usedMB} MB terpakai`;
+        } catch (_) {}
+      }
+      document.getElementById('setPersistStatus').textContent = persistText;
+
+      // Detect Android Install Prompt
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const btn = document.getElementById('btnInstallApp');
+        btn.classList.remove('hidden');
+        btn.classList.add('flex');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        document.getElementById('btnInstallApp').classList.add('hidden');
+        showToast('Aplikasi berhasil terpasang di perangkat!', 'success');
+      });
+
+      // Detect iOS Safari (not yet standalone)
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+      if (isIOS && !isStandalone) {
+        const btn = document.getElementById('btnInstallApp');
+        btn.classList.remove('hidden');
+        btn.classList.add('flex');
+      }
+    }
+
+    async function handleInstallClick() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+      } else {
+        document.getElementById('iosInstallModal').classList.remove('hidden');
+        lucide.createIcons();
+      }
+    }
+
+    // =========================================================
+    // 3. HELPERS & DYNAMIC VEHICLE MODELS
+    // =========================================================
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    function todayDot() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}.${m}.${day}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showLoading(text) {
+      document.getElementById('loadingText').textContent = text || 'Memproses...';
+      document.getElementById('loadingOverlay').classList.remove('hidden');
+    }
+
+    function hideLoading() {
+      document.getElementById('loadingOverlay').classList.add('hidden');
+    }
+
+    function showToast(msg, type = 'info') {
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-red-600 text-white',
+        warning: 'bg-amber-500 text-slate-950',
+        info: 'bg-slate-900 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold text-center transition-all duration-300`;
+      el.textContent = msg;
+      const box = document.getElementById('toastContainer');
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function isPartComplete(item) {
+      const p = item.photos || {};
+      return (p.before?.length > 0) && (p.after?.length > 0) && (p.label?.length > 0);
+    }
+
+    function getDynamicModels() {
+      const set = new Set();
+      items.forEach((it) => {
+        const m = (it.vehicleModel || '').trim();
+        if (m) set.add(m);
+      });
+      (settings.customModels || []).forEach((m) => {
+        if (m && m.trim()) set.add(m.trim());
+      });
+      return Array.from(set).sort((a, b) => a.localeCompare(b));
+    }
+
+    function refreshModelDropdowns() {
+      const models = getDynamicModels();
+      const filterEl = document.getElementById('filterModel');
+      const prevVal = filterEl.value;
+      filterEl.innerHTML = `<option value="">Semua Tipe (${models.length})</option>` +
+        models.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+      if (models.includes(prevVal)) filterEl.value = prevVal;
+
+      const dl = document.getElementById('vehicleModelDatalist');
+      dl.innerHTML = models.map((m) => `<option value="${escapeHtml(m)}"></option>`).join('');
+
+      const chips = document.getElementById('modelQuickChips');
+      if (models.length === 0) {
+        chips.innerHTML = '';
+      } else {
+        chips.innerHTML = models.slice(0, 8).map((m) => `
+          <button type="button" onclick="document.getElementById('fVehicleModel').value='${escapeHtml(m).replace(/'/g, "\\'")}'" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-[11px] font-medium text-slate-700 border border-slate-200">${escapeHtml(m)}</button>
+        `).join('');
+      }
+    }
+
+    // =========================================================
+    // 4. RENDERING (LIST & MODE FOTO)
+    // =========================================================
+    function getFilteredItems() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const m = document.getElementById('filterModel').value;
+      const st = document.getElementById('filterStatus').value;
+
+      return items.filter((it) => {
+        if (m && (it.vehicleModel || '').trim() !== m) return false;
+        if (st === 'complete' && !isPartComplete(it)) return false;
+        if (st === 'incomplete' && isPartComplete(it)) return false;
+        if (q) {
+          const hay = [it.dmsClaimNo, it.sapNo, it.partName, it.vehicleModel, it.vin, it.branch].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function updateStats() {
+      const total = items.length;
+      const complete = items.filter(isPartComplete).length;
+      const pct = total ? Math.round((complete / total) * 100) : 0;
+      const totalPhotos = items.reduce((acc, it) => {
+        const p = it.photos || {};
+        return acc + (p.before?.length || 0) + (p.after?.length || 0) + (p.label?.length || 0);
+      }, 0);
+
+      document.getElementById('progressLabel').textContent = `${complete} / ${total} Part Lengkap (${pct}%)`;
+      document.getElementById('photoCountLabel').textContent = `${totalPhotos} foto`;
+      document.getElementById('progressBar').style.width = `${pct}%`;
+      document.getElementById('badgeCount').textContent = total;
+      document.getElementById('btnExportExcel').disabled = total === 0;
+    }
+
+    function renderSlotBox(item, slot, compact = true) {
+      const photos = (item.photos && item.photos[slot.key]) ? item.photos[slot.key] : [];
+      const hasPhoto = photos.length > 0;
+      const colorMap = {
+        blue: 'text-blue-700 bg-blue-50 border-blue-200',
+        emerald: 'text-emerald-700 bg-emerald-50 border-emerald-200',
+        amber: 'text-amber-800 bg-amber-50 border-amber-200'
+      };
+      const badgeCls = hasPhoto ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500';
+
+      const thumbsHtml = photos.length > 0 ? `
+        <div class="grid ${photos.length > 1 ? 'grid-cols-2' : 'grid-cols-1'} gap-1.5 mb-2">
+          ${photos.map((src, idx) => `
+            <div class="relative group rounded-lg overflow-hidden bg-slate-100 border border-slate-200 ${compact ? 'h-24' : 'h-36'}">
+              <img src="${src}" onclick="openLightbox('${item.id}', '${slot.key}', ${idx})" class="w-full h-full object-cover cursor-pointer" loading="lazy" />
+              <button type="button" onclick="removePhoto('${item.id}', '${slot.key}', ${idx})" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-slate-900/75 text-white flex items-center justify-center hover:bg-red-600 transition" title="Hapus foto">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          `).join('')}
+        </div>
+      ` : `
+        <div class="${compact ? 'h-20' : 'h-28'} mb-2 rounded-lg border border-dashed border-slate-300 bg-slate-50/70 flex flex-col items-center justify-center text-slate-400 text-[11px] text-center px-2">
+          <i data-lucide="image-plus" class="w-5 h-5 mb-1 opacity-70"></i>
+          <span>Belum ada foto</span>
+        </div>
+      `;
+
+      const canAddMore = photos.length < 2;
+      const uploadBtns = canAddMore ? `
+        <div class="grid grid-cols-2 gap-1.5">
+          <label class="relative flex items-center justify-center gap-1 py-2 px-2 rounded-lg bg-slate-900 hover:bg-slate-800 active:bg-slate-700 text-white text-[11px] font-semibold cursor-pointer select-none">
+            <input type="file" accept="image/*" capture="environment" class="sr-only-file" onchange="handlePhotoUpload(this, '${item.id}', '${slot.key}')" />
+            <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+            <span>Kamera</span>
+          </label>
+          <label class="relative flex items-center justify-center gap-1 py-2 px-2 rounded-lg bg-white hover:bg-slate-100 active:bg-slate-200 text-slate-800 border border-slate-300 text-[11px] font-semibold cursor-pointer select-none">
+            <input type="file" accept="image/*" multiple class="sr-only-file" onchange="handlePhotoUpload(this, '${item.id}', '${slot.key}')" />
+            <i data-lucide="images" class="w-3.5 h-3.5"></i>
+            <span>Galeri</span>
+          </label>
+        </div>
+      ` : `
+        <div class="text-center text-[10px] text-emerald-700 font-semibold py-1 bg-emerald-50 rounded-lg">Maksimal 2 foto terisi</div>
+      `;
+
+      return `
+        <div class="rounded-xl border border-slate-200 bg-white p-2 flex flex-col justify-between transition"
+             ondragover="event.preventDefault(); this.classList.add('drop-active')"
+             ondragleave="this.classList.remove('drop-active')"
+             ondrop="handlePhotoDrop(event, '${item.id}', '${slot.key}', this)">
+          <div class="flex items-center justify-between gap-1 mb-1.5">
+            <span class="text-[11px] font-bold px-1.5 py-0.5 rounded-md border ${colorMap[slot.color]} truncate">${slot.label}</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${badgeCls}">${photos.length}/2</span>
+          </div>
+          ${thumbsHtml}
+          ${uploadBtns}
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      updateStats();
+      refreshModelDropdowns();
+      renderListTab();
+      renderPhotoModeTab();
+      lucide.createIcons();
+    }
+
+    function renderListTab() {
+      const container = document.getElementById('partListContainer');
+      const emptyEl = document.getElementById('emptyState');
+      const pagBar = document.getElementById('paginationBar');
+
+      if (items.length === 0) {
+        emptyEl.classList.remove('hidden');
+        container.innerHTML = '';
+        pagBar.classList.add('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+
+      const filtered = getFilteredItems();
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">Tidak ada part yang cocok dengan filter pencarian.</div>`;
+        pagBar.classList.add('hidden');
+        return;
+      }
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const start = (currentPage - 1) * PAGE_SIZE;
+      const slice = filtered.slice(start, start + PAGE_SIZE);
+
+      container.innerHTML = slice.map((item) => {
+        const idxGlobal = items.findIndex((x) => x.id === item.id) + 1;
+        const done = isPartComplete(item);
+        return `
+          <article class="bg-white border ${done ? 'border-emerald-300' : 'border-slate-200'} rounded-2xl p-3 shadow-sm space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 space-y-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[10px] font-bold">#${idxGlobal}</span>
+                  <span class="text-xs font-bold text-slate-900 break-all">${escapeHtml(item.dmsClaimNo || '-')}</span>
+                  ${done
+                    ? '<span class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">Lengkap</span>'
+                    : '<span class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Perlu Foto</span>'}
+                </div>
+                <div class="text-xs sm:text-sm font-semibold text-slate-800 leading-snug">${escapeHtml(item.partName || '-')}</div>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                  <span>SAP: <b class="text-slate-700">${escapeHtml(item.sapNo || '-')}</b></span>
+                  ${item.vehicleModel ? `<span>Tipe: <b class="text-slate-700">${escapeHtml(item.vehicleModel)}</b></span>` : ''}
+                  ${item.vin ? `<span>VIN: <b class="text-slate-700">${escapeHtml(item.vin)}</b></span>` : ''}
+                  <span>Qty: <b class="text-slate-700">${escapeHtml(item.qty || 1)}</b></span>
+                  ${item.destroyedTime ? `<span>Tgl: <b class="text-slate-700">${escapeHtml(item.destroyedTime)}</b></span>` : ''}
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1 shrink-0">
+                <button onclick="openPhotoModeAt('${item.id}')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700" title="Buka di Mode Foto">
+                  <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                </button>
+                <button onclick="openPartModal('${item.id}')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700" title="Edit">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button onclick="deletePart('${item.id}')" class="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600" title="Hapus">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              ${SLOTS.map((s) => renderSlotBox(item, s, true)).join('')}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      if (totalPages > 1) {
+        pagBar.classList.remove('hidden');
+        pagBar.classList.add('flex');
+        document.getElementById('pageInfo').textContent = `Halaman ${currentPage} / ${totalPages} (${filtered.length} part)`;
+        document.getElementById('btnPrevPage').disabled = currentPage <= 1;
+        document.getElementById('btnNextPage').disabled = currentPage >= totalPages;
+      } else {
+        pagBar.classList.add('hidden');
+        pagBar.classList.remove('flex');
+      }
+    }
+
+    function renderPhotoModeTab() {
+      const emptyEl = document.getElementById('photoModeEmpty');
+      const contentEl = document.getElementById('photoModeContent');
+
+      if (items.length === 0) {
+        emptyEl.classList.remove('hidden');
+        contentEl.classList.add('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+      contentEl.classList.remove('hidden');
+
+      if (photoModeIndex < 0) photoModeIndex = 0;
+      if (photoModeIndex >= items.length) photoModeIndex = items.length - 1;
+
+      const item = items[photoModeIndex];
+      const done = isPartComplete(item);
+      document.getElementById('pmCounter').textContent = `Part ${photoModeIndex + 1} / ${items.length} ${done ? '✓' : ''}`;
+
+      document.getElementById('pmCardContainer').innerHTML = `
+        <div class="bg-white border ${done ? 'border-emerald-300' : 'border-slate-200'} rounded-2xl p-4 shadow-sm space-y-3">
+          <div class="space-y-1 border-b border-slate-100 pb-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-900">${escapeHtml(item.dmsClaimNo || '-')}</span>
+              <button onclick="openPartModal('${item.id}')" class="text-xs text-blue-600 font-semibold">Edit Data</button>
+            </div>
+            <div class="text-sm font-bold text-slate-800">${escapeHtml(item.partName || '-')}</div>
+            <div class="flex flex-wrap gap-2 text-xs text-slate-500">
+              <span>SAP: <b>${escapeHtml(item.sapNo || '-')}</b></span>
+              ${item.vehicleModel ? `<span>• ${escapeHtml(item.vehicleModel)}</span>` : ''}
+              ${item.vin ? `<span>• VIN: <b>${escapeHtml(item.vin)}</b></span>` : ''}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            ${SLOTS.map((s) => renderSlotBox(item, s, false)).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      const isList = tab === 'list';
+      document.getElementById('viewList').classList.toggle('hidden', !isList);
+      document.getElementById('viewPhoto').classList.toggle('hidden', isList);
+
+      document.getElementById('tabBtnList').className = isList
+        ? 'py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-slate-900 text-slate-900 flex items-center justify-center gap-1.5 transition'
+        : 'py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center justify-center gap-1.5 transition';
+      document.getElementById('tabBtnPhoto').className = !isList
+        ? 'py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-slate-900 text-slate-900 flex items-center justify-center gap-1.5 transition'
+        : 'py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center justify-center gap-1.5 transition';
+
+      renderAll();
+    }
+
+    function onFilterChange() {
+      currentPage = 1;
+      renderListTab();
+      lucide.createIcons();
+    }
+
+    function changePage(delta) {
+      currentPage += delta;
+      renderListTab();
+      lucide.createIcons();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openPhotoModeAt(id) {
+      const idx = items.findIndex((x) => x.id === id);
+      if (idx >= 0) photoModeIndex = idx;
+      switchTab('photo');
+    }
+
+    function stepPhotoMode(delta) {
+      if (items.length === 0) return;
+      photoModeIndex = (photoModeIndex + delta + items.length) % items.length;
+      renderPhotoModeTab();
+      lucide.createIcons();
+    }
+
+    function jumpToNextIncomplete() {
+      if (items.length === 0) return;
+      for (let step = 1; step <= items.length; step++) {
+        const idx = (photoModeIndex + step) % items.length;
+        if (!isPartComplete(items[idx])) {
+          photoModeIndex = idx;
+          renderPhotoModeTab();
+          lucide.createIcons();
+          return;
+        }
+      }
+      showToast('Semua part sudah lengkap 3/3 foto!', 'success');
+    }
+
+    // =========================================================
+    // 5. UPLOAD FOTO (KAMERA, GALERI, DRAG & DROP) + KOMPRESI
+    // =========================================================
+    function readAndCompressImage(file, maxDim = 1200, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Gagal membaca file gambar'));
+        reader.onload = (ev) => {
+          const rawDataUrl = ev.target.result;
+          const img = new Image();
+          img.onload = () => {
+            try {
+              let w = img.naturalWidth || img.width;
+              let h = img.naturalHeight || img.height;
+              if (w > maxDim || h > maxDim) {
+                const ratio = Math.min(maxDim / w, maxDim / h);
+                w = Math.round(w * ratio);
+                h = Math.round(h * ratio);
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL('image/jpeg', quality));
+            } catch (_) {
+              resolve(rawDataUrl);
+            }
+          };
+          img.onerror = () => resolve(rawDataUrl);
+          img.src = rawDataUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function processFilesForSlot(files, itemId, slotKey) {
+      const item = items.find((x) => x.id === itemId);
+      if (!item || !files || files.length === 0) return;
+
+      if (!item.photos) item.photos = { before: [], after: [], label: [] };
+      const arr = item.photos[slotKey] || [];
+      const remaining = 2 - arr.length;
+      if (remaining <= 0) {
+        showToast('Slot sudah penuh (maks 2 foto)', 'warning');
+        return;
+      }
+
+      const toAdd = Array.from(files).slice(0, remaining);
+      showLoading(`Memproses ${toAdd.length} foto...`);
+      try {
+        for (const f of toAdd) {
+          const dataUrl = await readAndCompressImage(f);
+          arr.push(dataUrl);
+        }
+        item.photos[slotKey] = arr;
+
+        // Otomatis tandai YES & isi tanggal saat Foto Sesudah diupload
+        if (slotKey === 'after' && arr.length > 0) {
+          item.destroyed = 'YES';
+          if (!item.destroyedTime) item.destroyedTime = todayDot();
+        }
+
+        await dbPutItem(item);
+        renderAll();
+        showToast(`${toAdd.length} foto tersimpan`, 'success');
+        checkAutoExport();
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal memproses foto', 'error');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    async function handlePhotoUpload(inputEl, itemId, slotKey) {
+      const files = inputEl.files;
+      if (!files || files.length === 0) return;
+      await processFilesForSlot(files, itemId, slotKey);
+      inputEl.value = '';
+    }
+
+    async function handlePhotoDrop(event, itemId, slotKey, el) {
+      event.preventDefault();
+      el.classList.remove('drop-active');
+      const files = event.dataTransfer?.files;
+      if (files && files.length > 0) {
+        await processFilesForSlot(files, itemId, slotKey);
+      }
+    }
+
+    async function removePhoto(itemId, slotKey, idx) {
+      const item = items.find((x) => x.id === itemId);
+      if (!item || !item.photos?.[slotKey]) return;
+      item.photos[slotKey].splice(idx, 1);
+      autoExportTriggered = false;
+      await dbPutItem(item);
+      renderAll();
+    }
+
+    // Lightbox
+    function openLightbox(itemId, slotKey, idx) {
+      const item = items.find((x) => x.id === itemId);
+      if (!item || !item.photos?.[slotKey]?.[idx]) return;
+      lightboxState = { itemId, slotKey, idx };
+      const slotInfo = SLOTS.find((s) => s.key === slotKey);
+      document.getElementById('lbTitle').textContent = `${item.dmsClaimNo} — ${slotInfo?.label || slotKey} #${idx + 1}`;
+      document.getElementById('lbImage').src = item.photos[slotKey][idx];
+      document.getElementById('lightboxModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightboxModal').classList.add('hidden');
+      lightboxState = null;
+    }
+
+    async function rotateLightboxPhoto() {
+      if (!lightboxState) return;
+      const { itemId, slotKey, idx } = lightboxState;
+      const item = items.find((x) => x.id === itemId);
+      const src = item?.photos?.[slotKey]?.[idx];
+      if (!src) return;
+
+      const img = new Image();
+      img.onload = async () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.height;
+        canvas.height = img.width;
+        const ctx = canvas.getContext('2d');
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(img, -img.width / 2, -img.height / 2);
+        const rotated = canvas.toDataURL('image/jpeg', 0.88);
+        item.photos[slotKey][idx] = rotated;
+        document.getElementById('lbImage').src = rotated;
+        await dbPutItem(item);
+        renderAll();
+      };
+      img.src = src;
+    }
+
+    function downloadLightboxPhoto() {
+      if (!lightboxState) return;
+      const { itemId, slotKey, idx } = lightboxState;
+      const item = items.find((x) => x.id === itemId);
+      const src = item?.photos?.[slotKey]?.[idx];
+      if (!src) return;
+      const a = document.createElement('a');
+      a.href = src;
+      a.download = `${item.dmsClaimNo || 'photo'}_${slotKey}_${idx + 1}.jpg`;
+      a.click();
+    }
+
+    async function deleteLightboxPhoto() {
+      if (!lightboxState) return;
+      const { itemId, slotKey, idx } = lightboxState;
+      closeLightbox();
+      await removePhoto(itemId, slotKey, idx);
+    }
+
+    // =========================================================
+    // 6. CRUD PART & PENGATURAN (DEFAULT KOSONG, IKUT DATA USER)
+    // =========================================================
+    function openPartModal(id = null) {
+      refreshModelDropdowns();
+      const item = id ? items.find((x) => x.id === id) : null;
+      document.getElementById('partModalTitle').textContent = item ? 'Edit Data Part' : 'Tambah Data Part';
+      document.getElementById('fId').value = item ? item.id : '';
+      document.getElementById('fClaimNo').value = item ? (item.dmsClaimNo || '') : '';
+      document.getElementById('fSapNo').value = item ? (item.sapNo || '') : '';
+      document.getElementById('fPartName').value = item ? (item.partName || '') : '';
+      document.getElementById('fVehicleModel').value = item ? (item.vehicleModel || '') : '';
+      document.getElementById('fVin').value = item ? (item.vin || '') : '';
+      document.getElementById('fQty').value = item ? (item.qty || 1) : 1;
+      document.getElementById('fNeedDestroy').value = item ? (item.needDestroy ?? 'YES') : 'YES';
+      document.getElementById('fDestroyed').value = item ? (item.destroyed ?? 'YES') : 'YES';
+      document.getElementById('fDestroyedTime').value = item ? (item.destroyedTime || '') : '';
+      document.getElementById('fMarket').value = item ? (item.market || '') : (settings.market || '');
+      document.getElementById('fBranch').value = item ? (item.branch || '') : (settings.branch || '');
+      document.getElementById('fDealer').value = item ? (item.dealer || '') : (settings.dealer || '');
+      document.getElementById('fClaimReport').value = item ? (item.claimReport || '') : '';
+      document.getElementById('partModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closePartModal() {
+      document.getElementById('partModal').classList.add('hidden');
+    }
+
+    async function savePartForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('fId').value;
+      const vModel = document.getElementById('fVehicleModel').value.trim();
+      const market = document.getElementById('fMarket').value.trim();
+      const branch = document.getElementById('fBranch').value.trim();
+      const dealer = document.getElementById('fDealer').value.trim();
+
+      // Simpan tipe mobil baru ke daftar dinamis user
+      if (vModel && !(settings.customModels || []).includes(vModel)) {
+        settings.customModels = [...(settings.customModels || []), vModel];
+      }
+      // Jika default masih kosong, otomatis pelajari dari input user sendiri
+      let settingsChanged = false;
+      if (!settings.market && market) { settings.market = market; settingsChanged = true; }
+      if (!settings.branch && branch) { settings.branch = branch; settingsChanged = true; }
+      if (!settings.dealer && dealer) { settings.dealer = dealer; settingsChanged = true; }
+      if (vModel || settingsChanged) await dbSetMeta('settings', settings);
+
+      if (id) {
+        const existing = items.find((x) => x.id === id);
+        if (existing) {
+          Object.assign(existing, {
+            dmsClaimNo: document.getElementById('fClaimNo').value.trim(),
+            sapNo: document.getElementById('fSapNo').value.trim(),
+            partName: document.getElementById('fPartName').value.trim(),
+            vehicleModel: vModel,
+            vin: document.getElementById('fVin').value.trim(),
+            qty: Number(document.getElementById('fQty').value) || 1,
+            needDestroy: document.getElementById('fNeedDestroy').value,
+            destroyed: document.getElementById('fDestroyed').value,
+            destroyedTime: document.getElementById('fDestroyedTime').value.trim(),
+            market, branch, dealer,
+            claimReport: document.getElementById('fClaimReport').value.trim()
+          });
+          await dbPutItem(existing);
+        }
+      } else {
+        const newItem = {
+          id: uid(),
+          order: items.length,
+          dmsClaimNo: document.getElementById('fClaimNo').value.trim(),
+          sapNo: document.getElementById('fSapNo').value.trim(),
+          partName: document.getElementById('fPartName').value.trim(),
+          vehicleModel: vModel,
+          vin: document.getElementById('fVin').value.trim(),
+          qty: Number(document.getElementById('fQty').value) || 1,
+          needDestroy: document.getElementById('fNeedDestroy').value,
+          destroyed: document.getElementById('fDestroyed').value,
+          destroyedTime: document.getElementById('fDestroyedTime').value.trim(),
+          market, branch, dealer,
+          claimReport: document.getElementById('fClaimReport').value.trim(),
+          photos: { before: [], after: [], label: [] }
+        };
+        items.push(newItem);
+        autoExportTriggered = false;
+        await dbPutItem(newItem);
+      }
+
+      closePartModal();
+      renderAll();
+      showToast('Data part tersimpan', 'success');
+    }
+
+    async function deletePart(id) {
+      if (!confirm('Hapus part ini beserta fotonya?')) return;
+      items = items.filter((x) => x.id !== id);
+      await dbDeleteItem(id);
+      renderAll();
+      showToast('Part dihapus', 'info');
+    }
+
+    function openSettingsModal() {
+      document.getElementById('setDeviceId').textContent = deviceId;
+      document.getElementById('sMarket').value = settings.market || '';
+      document.getElementById('sBranch').value = settings.branch || '';
+      document.getElementById('sDealer').value = settings.dealer || '';
+      document.getElementById('sPhotoMode').value = settings.photoMode || 'stretch';
+      document.getElementById('sIncludeExample').checked = settings.includeExample !== false;
+      document.getElementById('settingsModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    async function saveSettings() {
+      settings.market = document.getElementById('sMarket').value.trim();
+      settings.branch = document.getElementById('sBranch').value.trim();
+      settings.dealer = document.getElementById('sDealer').value.trim();
+      settings.photoMode = document.getElementById('sPhotoMode').value;
+      settings.includeExample = document.getElementById('sIncludeExample').checked;
+      await dbSetMeta('settings', settings);
+      closeSettingsModal();
+      showToast('Pengaturan tersimpan', 'success');
+    }
+
+    async function toggleAutoExport(checked) {
+      settings.autoExport = checked;
+      await dbSetMeta('settings', settings);
+    }
+
+    async function clearAllData() {
+      if (!confirm('Hapus SEMUA data dan foto di perangkat ini? Pastikan Anda sudah Export Excel atau Backup JSON.')) return;
+      items = [];
+      autoExportTriggered = false;
+      await dbReplaceAllItems([]);
+      closeSettingsModal();
+      renderAll();
+      showToast('Semua data di perangkat ini dibersihkan', 'info');
+    }
+
+    // =========================================================
+    // 7. UNIVERSAL SMART IMPORT (16-COL, 15-COL, SCRAPING + JSZIP FOTO)
+    // =========================================================
+    function formatExcelDate(val) {
+      if (val === null || val === undefined || val === '') return '';
+      if (typeof val === 'number' && val > 20000 && val < 80000) {
+        const utc = new Date(Math.round((val - 25569) * 86400 * 1000));
+        const y = utc.getUTCFullYear();
+        const m = String(utc.getUTCMonth() + 1).padStart(2, '0');
+        const d = String(utc.getUTCDate()).padStart(2, '0');
+        return `${y}.${m}.${d}`;
+      }
+      if (val instanceof Date && !isNaN(val)) {
+        return `${val.getFullYear()}.${String(val.getMonth() + 1).padStart(2, '0')}.${String(val.getDate()).padStart(2, '0')}`;
+      }
+      const s = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10).replace(/-/g, '.');
+      return s;
+    }
+
+    async function extractEmbeddedImagesFromXlsx(arrayBuffer) {
+      // Mengembalikan Map: "row0_col0" -> [dataUrl1, dataUrl2]
+      const imageMap = new Map();
+      try {
+        const zip = await JSZip.loadAsync(arrayBuffer);
+        const parser = new DOMParser();
+
+        // Cari semua file drawing XML di xl/drawings/
+        const drawingFiles = Object.keys(zip.files).filter((p) => /^xl\/drawings\/drawing\d+\.xml$/i.test(p));
+        if (drawingFiles.length === 0) return imageMap;
+
+        const targetDrawing = drawingFiles[0];
+        const relPath = targetDrawing.replace('xl/drawings/', 'xl/drawings/_rels/') + '.rels';
+        const relFile = zip.file(relPath);
+        if (!relFile) return imageMap;
+
+        const relXml = parser.parseFromString(await relFile.async('string'), 'application/xml');
+        const relMap = {};
+        const relNodes = relXml.getElementsByTagName('*');
+        for (let i = 0; i < relNodes.length; i++) {
+          if (relNodes[i].localName === 'Relationship') {
+            const rid = relNodes[i].getAttribute('Id');
+            const tgt = relNodes[i].getAttribute('Target') || '';
+            if (rid && tgt) {
+              const normalized = tgt.startsWith('/')
+                ? tgt.slice(1)
+                : ('xl/drawings/' + tgt).replace(/[^/]+\/\.\.\//g, '').replace(/[^/]+\/\.\.\//g, '');
+              relMap[rid] = normalized;
+            }
+          }
+        }
+
+        const drawXml = parser.parseFromString(await zip.file(targetDrawing).async('string'), 'application/xml');
+        const allNodes = drawXml.getElementsByTagName('*');
+        const anchors = [];
+        for (let i = 0; i < allNodes.length; i++) {
+          if (allNodes[i].localName === 'twoCellAnchor' || allNodes[i].localName === 'oneCellAnchor') {
+            anchors.push(allNodes[i]);
+          }
+        }
+
+        // Cache binary media -> dataUrl
+        const mediaCache = new Map();
+
+        for (const anchor of anchors) {
+          let fromNode = null;
+          let blipEmbed = null;
+          const desc = anchor.getElementsByTagName('*');
+          for (let j = 0; j < desc.length; j++) {
+            const ln = desc[j].localName;
+            if (ln === 'from' && !fromNode) fromNode = desc[j];
+            if (ln === 'blip' && !blipEmbed) {
+              blipEmbed = desc[j].getAttribute('r:embed') || desc[j].getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'embed');
+            }
+          }
+          if (!fromNode || !blipEmbed || !relMap[blipEmbed]) continue;
+
+          let col = -1, row = -1;
+          const fChildren = fromNode.getElementsByTagName('*');
+          for (let k = 0; k < fChildren.length; k++) {
+            if (fChildren[k].localName === 'col') col = parseInt(fChildren[k].textContent, 10);
+            if (fChildren[k].localName === 'row') row = parseInt(fChildren[k].textContent, 10);
+          }
+          if (col < 0 || row < 0) continue;
+
+          const mediaPath = relMap[blipEmbed];
+          const mediaFile = zip.file(mediaPath) || zip.file(mediaPath.replace(/^\/+/, ''));
+          if (!mediaFile) continue;
+
+          let dataUrl = mediaCache.get(mediaPath);
+          if (!dataUrl) {
+            const ext = (mediaPath.split('.').pop() || 'jpeg').toLowerCase();
+            const mime = ext === 'png' ? 'image/png' : (ext === 'webp' ? 'image/webp' : 'image/jpeg');
+            const b64 = await mediaFile.async('base64');
+            dataUrl = `data:${mime};base64,${b64}`;
+            mediaCache.set(mediaPath, dataUrl);
+          }
+
+          const key = `${row}_${col}`;
+          if (!imageMap.has(key)) imageMap.set(key, []);
+          const list = imageMap.get(key);
+          if (list.length < 2) list.push(dataUrl);
+        }
+      } catch (err) {
+        console.warn('Image extract warning:', err);
+      }
+      return imageMap;
+    }
+
+    async function handleImportFile(inputEl) {
+      const file = inputEl.files?.[0];
+      if (!file) return;
+      inputEl.value = '';
+
+      showLoading('Membaca file & mengekstrak foto...');
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', range: 0 });
+
+        if (!rows || rows.length < 2) {
+          showToast('File kosong atau format tidak dikenali', 'error');
+          hideLoading();
+          return;
+        }
+
+        // Deteksi baris header (baris 0 atau 1)
+        let headerRowIdx = 0;
+        for (let r = 0; r < Math.min(rows.length, 5); r++) {
+          const joined = rows[r].map((c) => String(c).toLowerCase()).join('|');
+          if (joined.includes('claim') || joined.includes('sap') || joined.includes('no part') || joined.includes('spare part')) {
+            headerRowIdx = r;
+            break;
+          }
+        }
+
+        const headers = rows[headerRowIdx].map((h) => String(h || '').trim().toLowerCase());
+        const findCol = (preds) => headers.findIndex((h) => preds.some((p) => p(h)));
+
+        const colMap = {
+          market: findCol([(h) => h === 'market']),
+          branch: findCol([(h) => h.includes('general dealer') || h.includes('branch')]),
+          dealer: findCol([(h) => h === 'dealer']),
+          sapNo: findCol([(h) => h.includes('sap') || h === 'no part' || h.includes('part no') || h.includes('part number')]),
+          partName: findCol([(h) => h.includes('spare part') || h === 'name part' || h.includes('part name')]),
+          vehicleModel: findCol([(h) => h.includes('vehicle') || h.includes('type car') || h === 'model' || h.includes('car type')]),
+          qty: findCol([(h) => h === 'number' || h === 'qty' || h.includes('quantity')]),
+          needDestroy: findCol([(h) => h.includes('need to be destroyed') || h.includes('need destroy')]),
+          destroyed: findCol([(h) => h === 'whether destroyed' || (h.includes('destroyed') && !h.includes('need') && !h.includes('time'))]),
+          destroyedTime: findCol([(h) => h.includes('destroyed time') || h === 'date']),
+          dmsClaimNo: findCol([(h) => h.includes('dms claim') || h === 'no claim' || h.includes('claim no')]),
+          claimReport: findCol([(h) => h.includes('claim report') || h.includes('remark') || h.includes('note')]),
+          vin: findCol([(h) => h === 'vin' || h.includes('chassis')]),
+          photoBefore: findCol([(h) => h.includes('before')]),
+          photoAfter: findCol([(h) => h.includes('after')]),
+          photoLabel: findCol([(h) => h.includes('label') || h.includes('sn photo')])
+        };
+
+        const isScraping = colMap.photoBefore === -1 && colMap.vin >= 0;
+        const formatLabel = isScraping
+          ? 'List Scraping (Data Siap Foto)'
+          : (colMap.market === 0 ? 'Template Laporan (15 Kolom)' : 'Template Laporan (16 Kolom)');
+
+        // Ekstrak gambar tertanam jika .xlsx
+        let imageMap = new Map();
+        if (file.name.toLowerCase().endsWith('.xlsx') && (colMap.photoBefore >= 0 || colMap.photoAfter >= 0 || colMap.photoLabel >= 0)) {
+          imageMap = await extractEmbeddedImagesFromXlsx(buf);
+        }
+
+        const parsedItems = [];
+        let totalExtractedPhotos = 0;
+
+        for (let r = headerRowIdx + 1; r < rows.length; r++) {
+          const row = rows[r];
+          if (!row || row.every((c) => String(c || '').trim() === '')) continue;
+
+          // Skip baris contoh ("For example" / "Fill in by BYD")
+          const firstCell = String(row[0] || '').trim().toLowerCase();
+          const needCell = colMap.needDestroy >= 0 ? String(row[colMap.needDestroy] || '').trim().toLowerCase() : '';
+          if (firstCell === 'for example' || needCell.includes('fill in by byd')) continue;
+
+          const dmsClaimNo = colMap.dmsClaimNo >= 0 ? String(row[colMap.dmsClaimNo] || '').trim() : '';
+          const sapNo = colMap.sapNo >= 0 ? String(row[colMap.sapNo] || '').trim() : '';
+          const partName = colMap.partName >= 0 ? String(row[colMap.partName] || '').trim() : '';
+          if (!dmsClaimNo && !sapNo && !partName) continue;
+
+          const photos = {
+            before: colMap.photoBefore >= 0 ? (imageMap.get(`${r}_${colMap.photoBefore}`) || []) : [],
+            after:  colMap.photoAfter >= 0  ? (imageMap.get(`${r}_${colMap.photoAfter}`)  || []) : [],
+            label:  colMap.photoLabel >= 0  ? (imageMap.get(`${r}_${colMap.photoLabel}`)  || []) : []
+          };
+          totalExtractedPhotos += photos.before.length + photos.after.length + photos.label.length;
+
+          const rawReport = colMap.claimReport >= 0 ? String(row[colMap.claimReport] || '').trim() : '';
+          const cleanReport = rawReport.toLowerCase().includes('if claim report is not submitted') ? '' : rawReport;
+
+          parsedItems.push({
+            id: uid(),
+            order: parsedItems.length,
+            market: colMap.market >= 0 ? String(row[colMap.market] || '').trim() : '',
+            branch: colMap.branch >= 0 ? String(row[colMap.branch] || '').trim() : '',
+            dealer: colMap.dealer >= 0 ? String(row[colMap.dealer] || '').trim() : '',
+            sapNo,
+            partName,
+            vehicleModel: colMap.vehicleModel >= 0 ? String(row[colMap.vehicleModel] || '').trim() : '',
+            vin: colMap.vin >= 0 ? String(row[colMap.vin] || '').trim() : '',
+            qty: colMap.qty >= 0 ? (parseInt(row[colMap.qty], 10) || 1) : 1,
+            needDestroy: colMap.needDestroy >= 0 ? (String(row[colMap.needDestroy] || '').trim() || 'YES') : 'YES',
+            destroyed: colMap.destroyed >= 0 ? (String(row[colMap.destroyed] || '').trim() || (photos.after.length ? 'YES' : '')) : '',
+            destroyedTime: colMap.destroyedTime >= 0 ? formatExcelDate(row[colMap.destroyedTime]) : '',
+            dmsClaimNo,
+            claimReport: cleanReport,
+            photos
+          });
+        }
+
+        if (parsedItems.length === 0) {
+          showToast('Tidak ada baris data valid di file tersebut', 'warning');
+          hideLoading();
+          return;
+        }
+
+        const uniqueModels = Array.from(new Set(parsedItems.map((x) => x.vehicleModel).filter(Boolean)));
+        pendingImport = { fileName: file.name, formatLabel, parsedItems, totalExtractedPhotos, uniqueModels };
+
+        document.getElementById('impFileName').textContent = file.name;
+        document.getElementById('impFormat').textContent = formatLabel;
+        document.getElementById('impRowCount').textContent = `${parsedItems.length} part`;
+        document.getElementById('impPhotoCount').textContent = `${totalExtractedPhotos} foto`;
+        document.getElementById('impModels').textContent = uniqueModels.length ? uniqueModels.join(', ') : '(Belum ada)';
+        document.getElementById('importModal').classList.remove('hidden');
+        lucide.createIcons();
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal membaca file Excel/CSV', 'error');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    function closeImportModal() {
+      document.getElementById('importModal').classList.add('hidden');
+      pendingImport = null;
+    }
+
+    async function executeImport(mode) {
+      if (!pendingImport) return;
+      const { parsedItems, totalExtractedPhotos } = pendingImport;
+      const updateDup = document.getElementById('impUpdateDup').checked;
+      closeImportModal();
+      showLoading('Menyimpan data ke perangkat...');
+
+      try {
+        // Otomatis adopsi identitas (market/branch/dealer) dari file import jika ada
+        const sampleMeta = parsedItems.find((x) => x.market || x.branch || x.dealer);
+        if (sampleMeta) {
+          if (mode === 'replace' || !settings.market) settings.market = sampleMeta.market || settings.market;
+          if (mode === 'replace' || !settings.branch) settings.branch = sampleMeta.branch || settings.branch;
+          if (mode === 'replace' || !settings.dealer) settings.dealer = sampleMeta.dealer || settings.dealer;
+          await dbSetMeta('settings', settings);
+        }
+
+        if (mode === 'replace') {
+          items = parsedItems.map((it, idx) => ({
+            ...it,
+            order: idx,
+            market: it.market || settings.market,
+            branch: it.branch || settings.branch,
+            dealer: it.dealer || settings.dealer
+          }));
+          await dbReplaceAllItems(items);
+        } else {
+          // Merge
+          const byKey = new Map();
+          items.forEach((it) => {
+            const k = `${(it.dmsClaimNo || '').toUpperCase()}|${(it.sapNo || '').toUpperCase()}`;
+            byKey.set(k, it);
+          });
+
+          for (const incoming of parsedItems) {
+            const k = `${(incoming.dmsClaimNo || '').toUpperCase()}|${(incoming.sapNo || '').toUpperCase()}`;
+            const existing = byKey.get(k);
+            if (existing) {
+              if (updateDup) {
+                if (incoming.partName) existing.partName = incoming.partName;
+                if (incoming.vehicleModel) existing.vehicleModel = incoming.vehicleModel;
+                if (incoming.vin) existing.vin = incoming.vin;
+                if (incoming.destroyedTime) existing.destroyedTime = incoming.destroyedTime;
+                if (incoming.claimReport) existing.claimReport = incoming.claimReport;
+                if (incoming.market) existing.market = incoming.market;
+                if (incoming.branch) existing.branch = incoming.branch;
+                if (incoming.dealer) existing.dealer = incoming.dealer;
+                for (const sk of ['before', 'after', 'label']) {
+                  if (incoming.photos[sk]?.length > 0 && (!existing.photos[sk] || existing.photos[sk].length === 0)) {
+                    existing.photos[sk] = incoming.photos[sk];
+                  }
+                }
+              }
+            } else {
+              items.push({
+                ...incoming,
+                order: items.length,
+                market: incoming.market || settings.market,
+                branch: incoming.branch || settings.branch,
+                dealer: incoming.dealer || settings.dealer
+              });
+            }
+          }
+          await dbReplaceAllItems(items);
+        }
+
+        autoExportTriggered = false;
+        currentPage = 1;
+        photoModeIndex = 0;
+        renderAll();
+        showToast(`Berhasil import ${parsedItems.length} part & ${totalExtractedPhotos} foto`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal menyimpan data import', 'error');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    // =========================================================
+    // 8. EXPORT EXCEL 100% FULL-CELL (ANTI BERANTAKAN DI WPS & EXCEL)
+    // =========================================================
+    function loadImgElement(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    function drawImageCover(ctx, img, dx, dy, dw, dh) {
+      const iw = img.naturalWidth || img.width;
+      const ih = img.naturalHeight || img.height;
+      const targetRatio = dw / dh;
+      const imgRatio = iw / ih;
+      let sx = 0, sy = 0, sw = iw, sh = ih;
+      if (imgRatio > targetRatio) {
+        sw = ih * targetRatio;
+        sx = (iw - sw) / 2;
+      } else {
+        sh = iw / targetRatio;
+        sy = (ih - sh) / 2;
+      }
+      ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+    }
+
+    async function bakeCellPhotosToCanvasBase64(photoList, mode = 'stretch') {
+      // Ukuran canvas exact rasio sel Excel (col width 42 ≈ 300px, row height 155pt ≈ 207px -> 870x600px)
+      const W = 870, H = 600;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      const loaded = [];
+      for (const src of photoList.slice(0, 2)) {
+        try { loaded.push(await loadImgElement(src)); } catch (_) {}
+      }
+      if (loaded.length === 0) return null;
+
+      if (loaded.length === 1) {
+        if (mode === 'cover') {
+          drawImageCover(ctx, loaded[0], 0, 0, W, H);
+        } else {
+          // Penuh 100% edge-to-edge tanpa potong teks dokumen / label
+          ctx.drawImage(loaded[0], 0, 0, W, H);
+        }
+      } else {
+        const gap = 4;
+        const halfW = Math.floor((W - gap) / 2);
+        if (mode === 'cover') {
+          drawImageCover(ctx, loaded[0], 0, 0, halfW, H);
+          drawImageCover(ctx, loaded[1], halfW + gap, 0, W - halfW - gap, H);
+        } else {
+          ctx.drawImage(loaded[0], 0, 0, halfW, H);
+          ctx.drawImage(loaded[1], halfW + gap, 0, W - halfW - gap, H);
+        }
+      }
+
+      return canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+    }
+
+    function checkAutoExport() {
+      if (!settings.autoExport || items.length === 0 || autoExportTriggered) return;
+      const allComplete = items.every(isPartComplete);
+      if (allComplete) {
+        autoExportTriggered = true;
+        showToast('100% foto lengkap! Memulai Auto-Export Excel...', 'success');
+        setTimeout(() => exportToExcel(true), 600);
+      }
+    }
+
+    async function exportToExcel(isAuto = false) {
+      if (items.length === 0) {
+        showToast('Belum ada data untuk di-export', 'warning');
+        return;
+      }
+
+      showLoading(isAuto ? 'Auto-Export Excel 100% Full-Cell...' : 'Menyusun Excel 100% Full-Cell...');
+      try {
+        const wb = new ExcelJS.Workbook();
+        const ws = wb.addWorksheet('Template');
+
+        // Lebar kolom persis & seragam agar foto 100% penuh sekolom di WPS & Microsoft Excel
+        ws.columns = [
+          { key: 'no',            width: 8 },
+          { key: 'market',        width: 14 },
+          { key: 'branch',        width: 24 },
+          { key: 'dealer',        width: 12 },
+          { key: 'sapNo',         width: 16 },
+          { key: 'partName',      width: 30 },
+          { key: 'vehicleModel',  width: 16 },
+          { key: 'qty',           width: 9 },
+          { key: 'needDestroy',   width: 15 },
+          { key: 'destroyed',     width: 13 },
+          { key: 'destroyedTime', width: 14 },
+          { key: 'photoBefore',   width: 42 },
+          { key: 'photoAfter',    width: 42 },
+          { key: 'photoLabel',    width: 42 },
+          { key: 'dmsClaimNo',    width: 25 },
+          { key: 'claimReport',   width: 28 }
+        ];
+
+        const thinBorder = {
+          top: { style: 'thin', color: { argb: 'FF000000' } },
+          left: { style: 'thin', color: { argb: 'FF000000' } },
+          bottom: { style: 'thin', color: { argb: 'FF000000' } },
+          right: { style: 'thin', color: { argb: 'FF000000' } }
+        };
+
+        // Row 1 Header (B1:P1 Orange #FF9900 persis template awal)
+        const headerValues = [
+          '', 'Market', 'General Dealer/Branch', 'Dealer', 'SAP NO.',
+          'Spare part name', 'Vehicle model', 'Number',
+          'Whether need to be destroyed', 'Whether destroyed', 'Destroyed time',
+          'Photo before destroy', 'Photo after destroy', 'Material label or SN photos',
+          'DMS Claim No.', 'Claim report'
+        ];
+        const headerRow = ws.addRow(headerValues);
+        headerRow.height = 32;
+        headerRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+          cell.font = { name: 'Arial', size: 10, bold: false, color: { argb: 'FF000000' } };
+          cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+          cell.border = thinBorder;
+          if (colNumber >= 2) {
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFF9900' } };
+          }
+        });
+
+        // Optional Row 2: For example
+        if (settings.includeExample !== false) {
+          const exRow = ws.addRow([
+            'For example', 'XX', 'XX', 'XX', '13500156-00',
+            'Left front transmission axle shaft assembly', 'Atto3', 1,
+            'Fill in by BYD', 'Yes', '2023.06.07',
+            '', '', '', 'APMY01AWCN230600002_01',
+            'If claim report is not submitted in DMS system, it must be inserted here'
+          ]);
+          exRow.height = 42;
+          exRow.eachCell({ includeEmpty: true }, (cell, colNum) => {
+            cell.font = { name: 'Arial', size: 10, color: { argb: (colNum === 9 || colNum === 16) ? 'FF64748B' : 'FF000000' } };
+            cell.alignment = { horizontal: colNum === 6 ? 'left' : 'center', vertical: 'middle', wrapText: true };
+            cell.border = thinBorder;
+          });
+        }
+
+        // Data rows + Full-Cell Images
+        const photoMode = settings.photoMode || 'stretch';
+        const defaultReportNote = 'If claim report is not submitted in DMS system, it must be inserted here';
+
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          const row = ws.addRow([
+            i + 1,
+            it.market || settings.market || '',
+            it.branch || settings.branch || '',
+            it.dealer || settings.dealer || '',
+            it.sapNo || '',
+            it.partName || '',
+            it.vehicleModel || '',
+            Number(it.qty) || 1,
+            it.needDestroy || 'YES',
+            it.destroyed || '',
+            it.destroyedTime || '',
+            '', '', '',
+            it.dmsClaimNo || '',
+            it.claimReport || defaultReportNote
+          ]);
+
+          row.height = 155;
+          row.eachCell({ includeEmpty: true }, (cell, colNum) => {
+            cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF000000' } };
+            cell.alignment = { horizontal: colNum === 6 ? 'left' : 'center', vertical: 'middle', wrapText: true };
+            cell.border = thinBorder;
+          });
+
+          // 0-indexed row untuk ExcelJS image anchor
+          const row0 = row.number - 1;
+          const slotCols = [
+            { key: 'before', col0: 11 }, // Kolom L
+            { key: 'after',  col0: 12 }, // Kolom M
+            { key: 'label',  col0: 13 }  // Kolom N
+          ];
+
+          for (const sc of slotCols) {
+            const list = it.photos?.[sc.key] || [];
+            if (list.length > 0) {
+              const b64 = await bakeCellPhotosToCanvasBase64(list, photoMode);
+              if (b64) {
+                const imgId = wb.addImage({ base64: b64, extension: 'jpeg' });
+                // EXACT integer twoCell anchor: 100% penuh sekolom tanpa celah & tanpa tumpang tindih!
+                ws.addImage(imgId, {
+                  tl: { col: sc.col0, row: row0 },
+                  br: { col: sc.col0 + 1, row: row0 + 1 },
+                  editAs: 'twoCell'
+                });
+              }
+            }
+          }
+        }
+
+        const buffer = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const branchTag = (settings.branch || settings.dealer || '').replace(/[^a-zA-Z0-9 _-]/g, '').trim();
+        const dateTag = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = branchTag
+          ? `Claim Part Destruction - ${branchTag} - ${dateTag}.xlsx`
+          : `Claim Part Destruction - ${dateTag}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+        showToast('File Excel berhasil diunduh!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal membuat file Excel', 'error');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    // =========================================================
+    // 9. BACKUP & RESTORE JSON
+    // =========================================================
+    function backupJSON() {
+      const payload = { version: 1, exportedAt: new Date().toISOString(), settings, items };
+      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup-claim-part-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+      showToast('Backup JSON berhasil diunduh', 'success');
+    }
+
+    async function restoreJSON(inputEl) {
+      const file = inputEl.files?.[0];
+      if (!file) return;
+      inputEl.value = '';
+      showLoading('Memulihkan backup...');
+      try {
+        const data = JSON.parse(await file.text());
+        if (!Array.isArray(data.items)) throw new Error('Format tidak valid');
+        if (data.settings) {
+          settings = { ...settings, ...data.settings };
+          await dbSetMeta('settings', settings);
+        }
+        items = data.items;
+        await dbReplaceAllItems(items);
+        closeSettingsModal();
+        renderAll();
+        showToast(`Berhasil pulihkan ${items.length} part`, 'success');
+      } catch (err) {
+        showToast('File backup JSON tidak valid', 'error');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    // =========================================================
+    // 10. BOOTSTRAP
+    // =========================================================
+    async function initApp() {
+      deviceId = getOrCreateDeviceId();
+      document.getElementById('deviceBadge').textContent = `Privat • ${deviceId}`;
+
+      try {
+        db = await openDB();
+        const savedSettings = await dbGetMeta('settings');
+        if (savedSettings) settings = { ...settings, ...savedSettings };
+        document.getElementById('autoExportToggle').checked = settings.autoExport !== false;
+        items = await dbGetAllItems();
+      } catch (err) {
+        console.error('IndexedDB init error:', err);
+        showToast('Mode penyimpanan sementara aktif', 'warning');
+      }
+
+      renderAll();
+      initPWA();
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
