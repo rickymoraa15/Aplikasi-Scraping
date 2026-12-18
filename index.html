@@ -360,6 +360,7 @@
           <div class="flex justify-between"><span class="text-slate-500">File:</span><span id="impFileName" class="font-semibold text-slate-900 truncate max-w-[200px]">-</span></div>
           <div class="flex justify-between"><span class="text-slate-500">Format Terdeteksi:</span><span id="impFormat" class="font-semibold text-blue-600">-</span></div>
           <div class="flex justify-between"><span class="text-slate-500">Jumlah Part:</span><span id="impRowCount" class="font-bold text-slate-900">0</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">No. Claim & VIN:</span><span id="impClaimVinCount" class="font-bold text-blue-700">0 Claim • 0 VIN</span></div>
           <div class="flex justify-between"><span class="text-slate-500">Foto Tertanam:</span><span id="impPhotoCount" class="font-bold text-emerald-600">0 foto</span></div>
           <div class="flex justify-between items-start gap-2"><span class="text-slate-500 shrink-0">Tipe Mobil:</span><span id="impModels" class="font-medium text-slate-700 text-right">-</span></div>
         </div>
@@ -402,7 +403,7 @@
         <!-- Versi & Cek Update -->
         <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
           <div class="min-w-0">
-            <div class="text-[11px] font-bold text-slate-800">Versi Aplikasi: <span id="setAppVersion">v1.01</span></div>
+            <div class="text-[11px] font-bold text-slate-800">Versi Aplikasi: <span id="setAppVersion">v1.03</span></div>
             <div id="setUpdateStatus" class="text-[10px] text-slate-500 truncate">Otomatis cek saat online</div>
           </div>
           <button type="button" onclick="checkForUpdates(true)" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold flex items-center gap-1 transition shrink-0">
@@ -626,7 +627,7 @@
     // =========================================================
     // 1. STATE & INDEXEDDB (1 PERANGKAT = 1 DATABASE PRIVAT)
     // =========================================================
-    const APP_VERSION = '1.01';
+    const APP_VERSION = '1.03';
     const DB_NAME = 'claim_part_destruction_pwa_v1';
     const DB_VERSION = 1;
     const PAGE_SIZE = 15;
@@ -1900,13 +1901,70 @@
 
     async function extractEmbeddedImagesFromXlsx(arrayBuffer) {
       // Mengembalikan Map: "row0_col0" -> [dataUrl1, dataUrl2]
+      // Menggunakan perhitungan overlap luas visual (from + to + rowHeight + colWidth)
+      // agar foto yang tepinya sedikit menyentuh baris/kolom sebelah tetap masuk ke sel aslinya.
       const imageMap = new Map();
       try {
         const zip = await JSZip.loadAsync(arrayBuffer);
         const parser = new DOMParser();
 
-        // Cari semua file drawing XML di xl/drawings/
-        const drawingFiles = Object.keys(zip.files).filter((p) => /^xl\/drawings\/drawing\d+\.xml$/i.test(p));
+        // 1. Baca tinggi baris (rowHeight) & lebar kolom (colWidth) dari sheet1.xml
+        const rowHeightsEMU = new Map();
+        const colWidthsEMU = new Map();
+        let defaultRowHeightEMU = 15 * 12700;
+        const defaultColWidthEMU = (8.43 * 7 + 5) * 9525;
+
+        const sheetFiles = Object.keys(zip.files).filter((p) => /^xl\/worksheets\/sheet\d+\.xml$/i.test(p)).sort();
+        if (sheetFiles.length > 0) {
+          const sheetXml = parser.parseFromString(await zip.file(sheetFiles[0]).async('string'), 'application/xml');
+          const sNodes = sheetXml.getElementsByTagName('*');
+          for (let i = 0; i < sNodes.length; i++) {
+            const el = sNodes[i];
+            if (el.localName === 'sheetFormatPr') {
+              const defH = parseFloat(el.getAttribute('defaultRowHeight'));
+              if (!isNaN(defH) && defH > 0) defaultRowHeightEMU = defH * 12700;
+            } else if (el.localName === 'col') {
+              const cMin = parseInt(el.getAttribute('min'), 10);
+              const cMax = parseInt(el.getAttribute('max'), 10);
+              const w = parseFloat(el.getAttribute('width'));
+              if (!isNaN(cMin) && !isNaN(cMax) && !isNaN(w) && w > 0) {
+                const emu = (w * 7 + 5) * 9525;
+                for (let c = cMin; c <= Math.min(cMax, 100); c++) {
+                  colWidthsEMU.set(c - 1, emu);
+                }
+              }
+            } else if (el.localName === 'row') {
+              const rNum = parseInt(el.getAttribute('r'), 10);
+              const ht = parseFloat(el.getAttribute('ht'));
+              if (!isNaN(rNum) && !isNaN(ht) && ht > 0) {
+                rowHeightsEMU.set(rNum - 1, ht * 12700);
+              }
+            }
+          }
+        }
+
+        const getRowEMU = (r0) => rowHeightsEMU.get(r0) || defaultRowHeightEMU;
+        const getColEMU = (c0) => colWidthsEMU.get(c0) || defaultColWidthEMU;
+
+        const resolveBestCell = (fIdx, fOff, tIdx, tOff, sizeFn) => {
+          if (tIdx === null || tIdx === undefined || tIdx <= fIdx) return fIdx;
+          let bestIdx = fIdx;
+          let bestOverlap = -1;
+          for (let idx = fIdx; idx <= tIdx; idx++) {
+            const sz = sizeFn(idx);
+            const start = idx === fIdx ? fOff : 0;
+            const end = idx === tIdx ? tOff : sz;
+            const overlap = Math.max(0, end - start);
+            if (overlap > bestOverlap) {
+              bestOverlap = overlap;
+              bestIdx = idx;
+            }
+          }
+          return bestIdx;
+        };
+
+        // 2. Cari file drawing XML di xl/drawings/
+        const drawingFiles = Object.keys(zip.files).filter((p) => /^xl\/drawings\/drawing\d+\.xml$/i.test(p)).sort();
         if (drawingFiles.length === 0) return imageMap;
 
         const targetDrawing = drawingFiles[0];
@@ -1939,29 +1997,57 @@
           }
         }
 
+        const readAnchorPoint = (ptNode) => {
+          if (!ptNode) return null;
+          let col = -1, row = -1, colOff = 0, rowOff = 0;
+          const ch = ptNode.getElementsByTagName('*');
+          for (let k = 0; k < ch.length; k++) {
+            const ln = ch[k].localName;
+            if (ln === 'col') col = parseInt(ch[k].textContent, 10);
+            else if (ln === 'row') row = parseInt(ch[k].textContent, 10);
+            else if (ln === 'colOff') colOff = parseInt(ch[k].textContent, 10) || 0;
+            else if (ln === 'rowOff') rowOff = parseInt(ch[k].textContent, 10) || 0;
+          }
+          return (col >= 0 && row >= 0) ? { col, row, colOff, rowOff } : null;
+        };
+
         // Cache binary media -> dataUrl
         const mediaCache = new Map();
 
         for (const anchor of anchors) {
           let fromNode = null;
+          let toNode = null;
+          let extNode = null;
           let blipEmbed = null;
           const desc = anchor.getElementsByTagName('*');
           for (let j = 0; j < desc.length; j++) {
             const ln = desc[j].localName;
             if (ln === 'from' && !fromNode) fromNode = desc[j];
-            if (ln === 'blip' && !blipEmbed) {
+            else if (ln === 'to' && !toNode) toNode = desc[j];
+            else if (ln === 'ext' && !extNode && desc[j].parentNode === anchor) extNode = desc[j];
+            else if (ln === 'blip' && !blipEmbed) {
               blipEmbed = desc[j].getAttribute('r:embed') || desc[j].getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'embed');
             }
           }
           if (!fromNode || !blipEmbed || !relMap[blipEmbed]) continue;
 
-          let col = -1, row = -1;
-          const fChildren = fromNode.getElementsByTagName('*');
-          for (let k = 0; k < fChildren.length; k++) {
-            if (fChildren[k].localName === 'col') col = parseInt(fChildren[k].textContent, 10);
-            if (fChildren[k].localName === 'row') row = parseInt(fChildren[k].textContent, 10);
+          const fPt = readAnchorPoint(fromNode);
+          if (!fPt) continue;
+          let tPt = readAnchorPoint(toNode);
+
+          // Jika oneCellAnchor (tidak punya <to>), estimasi dari <ext cx cy>
+          if (!tPt && extNode) {
+            const cx = parseInt(extNode.getAttribute('cx'), 10) || 0;
+            const cy = parseInt(extNode.getAttribute('cy'), 10) || 0;
+            let tc = fPt.col, tcOff = fPt.colOff + cx;
+            while (tcOff > getColEMU(tc) && tc < fPt.col + 5) { tcOff -= getColEMU(tc); tc++; }
+            let tr = fPt.row, trOff = fPt.rowOff + cy;
+            while (trOff > getRowEMU(tr) && tr < fPt.row + 5) { trOff -= getRowEMU(tr); tr++; }
+            tPt = { col: tc, row: tr, colOff: tcOff, rowOff: trOff };
           }
-          if (col < 0 || row < 0) continue;
+
+          const targetRow = resolveBestCell(fPt.row, fPt.rowOff, tPt ? tPt.row : null, tPt ? tPt.rowOff : 0, getRowEMU);
+          const targetCol = resolveBestCell(fPt.col, fPt.colOff, tPt ? tPt.col : null, tPt ? tPt.colOff : 0, getColEMU);
 
           const mediaPath = relMap[blipEmbed];
           const mediaFile = zip.file(mediaPath) || zip.file(mediaPath.replace(/^\/+/, ''));
@@ -1976,7 +2062,7 @@
             mediaCache.set(mediaPath, dataUrl);
           }
 
-          const key = `${row}_${col}`;
+          const key = `${targetRow}_${targetCol}`;
           if (!imageMap.has(key)) imageMap.set(key, []);
           const list = imageMap.get(key);
           if (list.length < 2) list.push(dataUrl);
@@ -2106,7 +2192,10 @@
 
         document.getElementById('impFileName').textContent = file.name;
         document.getElementById('impFormat').textContent = formatLabel;
+        const claimCnt = parsedItems.filter((x) => x.dmsClaimNo).length;
+        const vinCnt = parsedItems.filter((x) => x.vin).length;
         document.getElementById('impRowCount').textContent = `${parsedItems.length} part`;
+        document.getElementById('impClaimVinCount').textContent = `${claimCnt} Claim • ${vinCnt} VIN`;
         document.getElementById('impPhotoCount').textContent = `${totalExtractedPhotos} foto`;
         document.getElementById('impModels').textContent = uniqueModels.length ? uniqueModels.join(', ') : '(Belum ada)';
         document.getElementById('importModal').classList.remove('hidden');
@@ -2151,21 +2240,47 @@
           }));
           await dbReplaceAllItems(items);
         } else {
-          // Merge
-          const byKey = new Map();
-          items.forEach((it) => {
-            const k = `${(it.dmsClaimNo || '').toUpperCase()}|${(it.sapNo || '').toUpperCase()}`;
-            byKey.set(k, it);
-          });
+          // Smart Merge: cocokkan berdasarkan Claim+SAP, Claim saja, atau SAP (jika Claim lama kosong)
+          const norm = (s) => String(s || '').trim().toUpperCase();
+          const matchedIds = new Set();
+
+          const findExistingMatch = (inc) => {
+            const c = norm(inc.dmsClaimNo);
+            const s = norm(inc.sapNo);
+            const p = norm(inc.partName);
+            // 1. Exact Claim + SAP
+            if (c && s) {
+              const m1 = items.find((it) => !matchedIds.has(it.id) && norm(it.dmsClaimNo) === c && norm(it.sapNo) === s);
+              if (m1) return m1;
+            }
+            // 2. Exact Claim saja
+            if (c) {
+              const m2 = items.find((it) => !matchedIds.has(it.id) && norm(it.dmsClaimNo) === c);
+              if (m2) return m2;
+            }
+            // 3. Fallback: item lama belum punya No. Claim -> cocokkan SAP + Nama Part atau SAP saja
+            if (s) {
+              const m3 = items.find((it) => !matchedIds.has(it.id) && !norm(it.dmsClaimNo) && norm(it.sapNo) === s && (!p || norm(it.partName) === p));
+              if (m3) return m3;
+              const m4 = items.find((it) => !matchedIds.has(it.id) && !norm(it.dmsClaimNo) && norm(it.sapNo) === s);
+              if (m4) return m4;
+            }
+            return null;
+          };
 
           for (const incoming of parsedItems) {
-            const k = `${(incoming.dmsClaimNo || '').toUpperCase()}|${(incoming.sapNo || '').toUpperCase()}`;
-            const existing = byKey.get(k);
+            const existing = findExistingMatch(incoming);
             if (existing) {
+              matchedIds.add(existing.id);
+              // Selalu lengkapi No. Claim & VIN bila data lama masih kosong
+              if (!existing.dmsClaimNo && incoming.dmsClaimNo) existing.dmsClaimNo = incoming.dmsClaimNo;
+              if (!existing.vin && incoming.vin) existing.vin = incoming.vin;
+
               if (updateDup) {
+                if (incoming.dmsClaimNo) existing.dmsClaimNo = incoming.dmsClaimNo;
+                if (incoming.vin) existing.vin = incoming.vin;
                 if (incoming.partName) existing.partName = incoming.partName;
                 if (incoming.vehicleModel) existing.vehicleModel = incoming.vehicleModel;
-                if (incoming.vin) existing.vin = incoming.vin;
                 if (incoming.destroyedTime) existing.destroyedTime = incoming.destroyedTime;
                 if (incoming.claimReport) existing.claimReport = incoming.claimReport;
                 if (incoming.market) existing.market = incoming.market;
@@ -2178,13 +2293,15 @@
                 }
               }
             } else {
-              items.push({
+              const added = {
                 ...incoming,
                 order: items.length,
                 market: incoming.market || settings.market,
                 branch: incoming.branch || settings.branch,
                 dealer: incoming.dealer || settings.dealer
-              });
+              };
+              items.push(added);
+              matchedIds.add(added.id);
             }
           }
           await dbReplaceAllItems(items);

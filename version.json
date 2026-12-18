@@ -1,5 +1,5 @@
 {
-  "version": "1.01",
-  "notes": "Versi awal v1.01 — notifikasi update otomatis, logo baru & detail VIN/No. Claim",
+  "version": "1.03",
+  "notes": "Perbaikan presisi posisi import ratusan foto agar tidak geser antar baris/kolom",
   "updatedAt": "2026-12-18"
 }

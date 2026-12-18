@@ -1,4 +1,4 @@
-const CACHE_NAME = 'claim-part-pwa-v1.01';
+const CACHE_NAME = 'claim-part-pwa-v1.03';
 const APP_SHELL = [
   '/',
   '/index.html',
