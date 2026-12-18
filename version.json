@@ -1,5 +1,5 @@
 {
-  "version": "1.04",
-  "notes": "Kolom Search dengan tulisan & scan foto (OCR + Barcode/QR) untuk No. Claim, SAP No. & Nama Part",
+  "version": "1.05",
+  "notes": "Perbaikan bug syntax script pada fitur Search Foto (v1.04) agar seluruh fungsi normal kembali",
   "updatedAt": "2026-12-18"
 }

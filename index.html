@@ -432,7 +432,7 @@
         <!-- Versi & Cek Update -->
         <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
           <div class="min-w-0">
-            <div class="text-[11px] font-bold text-slate-800">Versi Aplikasi: <span id="setAppVersion">v1.04</span></div>
+            <div class="text-[11px] font-bold text-slate-800">Versi Aplikasi: <span id="setAppVersion">v1.05</span></div>
             <div id="setUpdateStatus" class="text-[10px] text-slate-500 truncate">Otomatis cek saat online</div>
           </div>
           <button type="button" onclick="checkForUpdates(true)" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold flex items-center gap-1 transition shrink-0">
@@ -656,7 +656,7 @@
     // =========================================================
     // 1. STATE & INDEXEDDB (1 PERANGKAT = 1 DATABASE PRIVAT)
     // =========================================================
-    const APP_VERSION = '1.04';
+    const APP_VERSION = '1.05';
     const DB_NAME = 'claim_part_destruction_pwa_v1';
     const DB_VERSION = 1;
     const PAGE_SIZE = 15;
@@ -1403,8 +1403,7 @@
     }
 
     function matchItemsFromPhotoText(rawText, barcodeTexts = []) {
-      const combined = [ ...barcodeTexts, rawText ].join(' 
- ');
+      const combined = [ ...barcodeTexts, rawText ].join(' \n ');
       const upper = combined.toUpperCase();
       const compact = upper.replace(/[^A-Z0-9]/g, '');
       const digitNorm = ocrDigitNormalize(upper);
@@ -1503,9 +1502,9 @@
       matches.slice(0, 4).forEach((m) => addChip(`${m.field}: ${m.value}`, m.value, true));
       barcodeTexts.forEach((b) => addChip(`QR/Barcode: ${b}`, b, false));
 
-      const claimRegex = /AP[A-Z0-9_-]{8,}/g;
-      const sapRegex = /\d{6,10}-\d{2}/g;
-      const vinRegex = /[A-HJ-NPR-Z0-9]{17}/g;
+      const claimRegex = /\bAP[A-Z0-9_-]{8,}\b/g;
+      const sapRegex = /\b\d{6,10}-\d{2}\b/g;
+      const vinRegex = /\b[A-HJ-NPR-Z0-9]{17}\b/g;
       (upper.match(claimRegex) || []).slice(0, 3).forEach((v) => addChip(`Claim: ${v}`, v, false));
       (upper.match(sapRegex) || []).slice(0, 3).forEach((v) => addChip(`SAP: ${v}`, v, false));
       (upper.match(vinRegex) || []).slice(0, 2).forEach((v) => addChip(`VIN: ${v}`, v, false));
@@ -1581,7 +1580,7 @@
         }
 
         chipsEl.innerHTML = result.chips.map((c) => `
-          <button type="button" onclick="applySearchChip('${escapeHtml(c.value).replace(/'/g, "\'")}')" class="px-2 py-0.5 rounded-full text-[11px] font-semibold border transition ${c.matched ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-500' : 'bg-white text-blue-800 border-blue-200 hover:bg-blue-100'}">${escapeHtml(c.label)}</button>
+          <button type="button" onclick="applySearchChip('${escapeHtml(c.value).replace(/'/g, "\\'")}')" class="px-2 py-0.5 rounded-full text-[11px] font-semibold border transition ${c.matched ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-500' : 'bg-white text-blue-800 border-blue-200 hover:bg-blue-100'}">${escapeHtml(c.label)}</button>
         `).join('');
 
         banner.classList.remove('hidden');
