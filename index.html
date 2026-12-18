@@ -109,11 +109,10 @@
     <div class="max-w-5xl mx-auto px-3 sm:px-4 py-3 space-y-3">
       <!-- Primary Actions -->
       <div class="grid grid-cols-3 gap-2">
-        <label class="relative flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-800 text-xs sm:text-sm font-semibold cursor-pointer transition select-none">
-          <input type="file" id="importFileInput" accept=".xlsx,.xls,.csv" class="sr-only-file" onchange="handleImportFile(this)" />
+        <button type="button" onclick="openImportSourceModal()" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-800 text-xs sm:text-sm font-semibold transition select-none">
           <i data-lucide="file-up" class="w-4 h-4 text-blue-600 shrink-0"></i>
-          <span class="truncate">Import Excel</span>
-        </label>
+          <span class="truncate">Import Data</span>
+        </button>
 
         <button onclick="openPartModal()" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-700 text-white text-xs sm:text-sm font-semibold transition">
           <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
@@ -204,11 +203,15 @@
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <div id="psTitle" class="font-bold text-blue-950 leading-snug">Hasil baca foto</div>
-              <div id="psSubtitle" class="text-[11px] text-blue-700 leading-snug truncate"></div>
+              <div id="psSubtitle" class="text-[11px] text-blue-700 leading-snug"></div>
             </div>
             <button type="button" onclick="clearSearchAll()" class="px-2 py-1 rounded-lg bg-white hover:bg-blue-100 text-blue-800 border border-blue-200 text-[11px] font-semibold shrink-0">Reset</button>
           </div>
           <div id="psChips" class="flex flex-wrap gap-1"></div>
+          <details id="psRawDetails" class="hidden pt-0.5">
+            <summary class="text-[10px] font-semibold text-blue-600 cursor-pointer select-none">Lihat teks mentah hasil baca foto</summary>
+            <pre id="psRawText" class="mt-1 p-2 rounded-lg bg-white border border-blue-200/80 text-[10px] font-mono text-slate-700 whitespace-pre-wrap break-all max-h-24 overflow-y-auto"></pre>
+          </details>
         </div>
       </div>
 
@@ -220,15 +223,14 @@
         <div>
           <h2 class="text-sm font-bold text-slate-800">Belum Ada Data di Perangkat Ini</h2>
           <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-            Data tersimpan 100% privat di HP/laptop Anda. Import file Excel/CSV atau tambah part secara manual untuk mulai.
+            Data tersimpan 100% privat di HP/laptop Anda. Import dari Excel, CSV, PDF, Foto kertas/label, TXT, atau JSON.
           </p>
         </div>
         <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-          <label class="relative inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold cursor-pointer">
-            <input type="file" accept=".xlsx,.xls,.csv" class="sr-only-file" onchange="handleImportFile(this)" />
+          <button type="button" onclick="openImportSourceModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">
             <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
-            <span>Import Excel / List Scraping</span>
-          </label>
+            <span>Import Excel / PDF / Foto</span>
+          </button>
           <button onclick="openPartModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
             <span>Input Manual</span>
@@ -375,18 +377,78 @@
     </div>
   </div>
 
-  <!-- MODAL: KONFIRMASI IMPORT -->
-  <div id="importModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+  <!-- MODAL: PILIH SUMBER IMPORT UNIVERSAL (EXCEL, PDF, FOTO, CSV, TXT, JSON) -->
+  <div id="importSourceModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden">
       <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-        <h3 class="text-sm font-bold text-slate-900">Konfirmasi Import File</h3>
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Import Data ke Aplikasi</h3>
+          <p class="text-[11px] text-slate-500">Pilih file Excel, PDF, Foto kertas/tabel, CSV, TXT, atau JSON</p>
+        </div>
+        <button onclick="closeImportSourceModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-2.5 text-xs">
+        <div class="grid grid-cols-2 gap-2.5">
+          <label class="relative flex flex-col items-center justify-center text-center gap-1.5 p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 cursor-pointer transition select-none">
+            <input type="file" id="importFileInput" accept=".xlsx,.xls,.xlsm,.ods,.csv,.tsv,.txt,.json" class="sr-only-file" onchange="closeImportSourceModal(); handleImportFile(this)" />
+            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+              <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+            </div>
+            <div class="font-bold text-slate-900">Excel / CSV / TXT</div>
+            <div class="text-[10px] text-slate-500">.xlsx, .xls, .csv, .txt, .json</div>
+          </label>
+
+          <label class="relative flex flex-col items-center justify-center text-center gap-1.5 p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-red-50 hover:border-red-300 cursor-pointer transition select-none">
+            <input type="file" accept=".pdf,application/pdf" class="sr-only-file" onchange="closeImportSourceModal(); handleImportFile(this)" />
+            <div class="w-10 h-10 rounded-xl bg-red-100 text-red-700 flex items-center justify-center">
+              <i data-lucide="file-text" class="w-5 h-5"></i>
+            </div>
+            <div class="font-bold text-slate-900">Dokumen PDF</div>
+            <div class="text-[10px] text-slate-500">PDF teks & hasil scan</div>
+          </label>
+
+          <label class="relative flex flex-col items-center justify-center text-center gap-1.5 p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-300 cursor-pointer transition select-none">
+            <input type="file" accept="image/*" capture="environment" class="sr-only-file" onchange="closeImportSourceModal(); handleImportFile(this)" />
+            <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+              <i data-lucide="camera" class="w-5 h-5"></i>
+            </div>
+            <div class="font-bold text-slate-900">Foto Kamera</div>
+            <div class="text-[10px] text-slate-500">Foto kertas / stiker / layar</div>
+          </label>
+
+          <label class="relative flex flex-col items-center justify-center text-center gap-1.5 p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 cursor-pointer transition select-none">
+            <input type="file" accept="image/*" multiple class="sr-only-file" onchange="closeImportSourceModal(); handleImportFile(this)" />
+            <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
+              <i data-lucide="images" class="w-5 h-5"></i>
+            </div>
+            <div class="font-bold text-slate-900">Foto Galeri</div>
+            <div class="text-[10px] text-slate-500">Bisa pilih banyak foto</div>
+          </label>
+        </div>
+
+        <label class="relative w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer transition select-none">
+          <input type="file" accept=".xlsx,.xls,.xlsm,.ods,.csv,.tsv,.txt,.json,.pdf,image/*" multiple class="sr-only-file" onchange="closeImportSourceModal(); handleImportFile(this)" />
+          <i data-lucide="folder-open" class="w-4 h-4"></i>
+          <span>Pilih Semua Jenis File Lainnya</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: KONFIRMASI IMPORT -->
+  <div id="importModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">Konfirmasi Import Data</h3>
         <button onclick="closeImportModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <div class="p-4 space-y-3 text-xs">
+      <div class="p-4 overflow-y-auto space-y-3 text-xs">
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
-          <div class="flex justify-between"><span class="text-slate-500">File:</span><span id="impFileName" class="font-semibold text-slate-900 truncate max-w-[200px]">-</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">Sumber:</span><span id="impFileName" class="font-semibold text-slate-900 truncate max-w-[220px]">-</span></div>
           <div class="flex justify-between"><span class="text-slate-500">Format Terdeteksi:</span><span id="impFormat" class="font-semibold text-blue-600">-</span></div>
           <div class="flex justify-between"><span class="text-slate-500">Jumlah Part:</span><span id="impRowCount" class="font-bold text-slate-900">0</span></div>
           <div class="flex justify-between"><span class="text-slate-500">No. Claim & VIN:</span><span id="impClaimVinCount" class="font-bold text-blue-700">0 Claim • 0 VIN</span></div>
@@ -394,9 +456,22 @@
           <div class="flex justify-between items-start gap-2"><span class="text-slate-500 shrink-0">Tipe Mobil:</span><span id="impModels" class="font-medium text-slate-700 text-right">-</span></div>
         </div>
 
+        <!-- Pratinjau & Edit Cepat (Otomatis terbuka untuk import PDF / Foto / TXT) -->
+        <div id="impPreviewSection" class="hidden space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-800">Periksa / Edit Hasil Baca (opsional)</span>
+            <button type="button" onclick="addBlankPendingImportRow()" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">+ Tambah Baris</button>
+          </div>
+          <div id="impPreviewList" class="space-y-2 max-h-56 overflow-y-auto pr-0.5"></div>
+          <details id="impRawDetails" class="hidden">
+            <summary class="text-[10px] font-semibold text-slate-500 cursor-pointer">Lihat teks mentah yang diekstrak</summary>
+            <pre id="impRawText" class="mt-1 p-2 rounded-lg bg-slate-50 border border-slate-200 text-[10px] font-mono text-slate-700 whitespace-pre-wrap break-all max-h-24 overflow-y-auto"></pre>
+          </details>
+        </div>
+
         <label class="flex items-center gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200/80 cursor-pointer">
           <input type="checkbox" id="impUpdateDup" checked class="w-4 h-4 accent-amber-600" />
-          <span class="text-slate-700">Saat <b>Gabungkan</b>, perbarui data/foto jika No. Claim sudah ada</span>
+          <span class="text-slate-700">Saat <b>Gabungkan</b>, perbarui data/foto jika No. Claim / SAP sudah ada</span>
         </label>
 
         <div class="grid grid-cols-2 gap-2 pt-1">
@@ -432,7 +507,7 @@
         <!-- Versi & Cek Update -->
         <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
           <div class="min-w-0">
-            <div class="text-[11px] font-bold text-slate-800">Versi Aplikasi: <span id="setAppVersion">v1.05</span></div>
+            <div class="text-[11px] font-bold text-slate-800">Versi Aplikasi: <span id="setAppVersion">v1.06</span></div>
             <div id="setUpdateStatus" class="text-[10px] text-slate-500 truncate">Otomatis cek saat online</div>
           </div>
           <button type="button" onclick="checkForUpdates(true)" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold flex items-center gap-1 transition shrink-0">
@@ -656,7 +731,7 @@
     // =========================================================
     // 1. STATE & INDEXEDDB (1 PERANGKAT = 1 DATABASE PRIVAT)
     // =========================================================
-    const APP_VERSION = '1.05';
+    const APP_VERSION = '1.06';
     const DB_NAME = 'claim_part_destruction_pwa_v1';
     const DB_VERSION = 1;
     const PAGE_SIZE = 15;
@@ -685,6 +760,7 @@
     let lightboxState = null;
     let deferredInstallPrompt = null;
     let autoExportTriggered = false;
+    let photoMatchedIds = null;
 
     const SLOTS = [
       { key: 'before', label: 'Sebelum', fullLabel: 'Photo before destroy', color: 'blue' },
@@ -1270,12 +1346,20 @@
         if (m && (it.vehicleModel || '').trim() !== m) return false;
         if (st === 'complete' && !isPartComplete(it)) return false;
         if (st === 'incomplete' && isPartComplete(it)) return false;
+
+        // Jika sedang menampilkan hasil scan foto multi-item
+        if (photoMatchedIds && photoMatchedIds.size > 0 && !q) {
+          return photoMatchedIds.has(it.id);
+        }
+
         if (q) {
           const fields = [it.dmsClaimNo, it.sapNo, it.partName, it.vehicleModel, it.vin, it.branch, it.claimReport];
           const hay = fields.join(' ').toLowerCase();
           if (hay.includes(q)) return true;
           if (qCompact.length >= 4 && fields.some((f) => normalizeSearchCompact(f).includes(qCompact))) return true;
           if (qTokens.length > 1 && qTokens.every((tk) => hay.includes(tk))) return true;
+          // Jika hasil scan foto aktif sekaligus ada query teks, ikutkan item yang cocok dari scan foto
+          if (photoMatchedIds && photoMatchedIds.has(it.id)) return true;
           return false;
         }
         return true;
@@ -1284,12 +1368,15 @@
 
     function onSearchInput() {
       const val = document.getElementById('searchInput').value;
+      // Saat user mengetik manual, lepaskan kunci photoMatchedIds agar pencarian teks bebas
+      photoMatchedIds = null;
       const btn = document.getElementById('btnClearSearch');
       if (btn) btn.classList.toggle('hidden', !val);
       onFilterChange();
     }
 
     function clearSearchAll() {
+      photoMatchedIds = null;
       const inp = document.getElementById('searchInput');
       if (inp) inp.value = '';
       const btn = document.getElementById('btnClearSearch');
@@ -1300,16 +1387,31 @@
     }
 
     function applySearchChip(text) {
+      photoMatchedIds = null;
       const inp = document.getElementById('searchInput');
       if (!inp) return;
       inp.value = text;
+      const btn = document.getElementById('btnClearSearch');
+      if (btn) btn.classList.toggle('hidden', !text);
       document.getElementById('filterModel').value = '';
       document.getElementById('filterStatus').value = '';
-      onSearchInput();
+      onFilterChange();
+    }
+
+    function applyShowAllPhotoMatches(idsCsv) {
+      const ids = String(idsCsv || '').split(',').filter(Boolean);
+      photoMatchedIds = new Set(ids);
+      const inp = document.getElementById('searchInput');
+      if (inp) inp.value = '';
+      const btn = document.getElementById('btnClearSearch');
+      if (btn) btn.classList.remove('hidden');
+      document.getElementById('filterModel').value = '';
+      document.getElementById('filterStatus').value = '';
+      onFilterChange();
     }
 
     // =========================================================
-    // 4B. CARI DENGAN FOTO (BARCODE/QR + OCR TESSERACT.JS)
+    // 4B. CARI DENGAN FOTO SUPER AKURAT (BARCODE/QR + MULTI-PASS FUZZY OCR)
     // =========================================================
     let tesseractLoadPromise = null;
     function loadTesseractLib() {
@@ -1329,6 +1431,31 @@
       return tesseractLoadPromise;
     }
 
+    let pdfjsLoadPromise = null;
+    function loadPdfJsLib() {
+      if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+      if (pdfjsLoadPromise) return pdfjsLoadPromise;
+      pdfjsLoadPromise = new Promise((resolve, reject) => {
+        const sc = document.createElement('script');
+        sc.src = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
+        sc.async = true;
+        sc.onload = () => {
+          if (window.pdfjsLib) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+            resolve(window.pdfjsLib);
+          } else {
+            reject(new Error('PDF.js gagal dimuat'));
+          }
+        };
+        sc.onerror = () => {
+          pdfjsLoadPromise = null;
+          reject(new Error('Gagal memuat pembaca PDF (butuh koneksi internet)'));
+        };
+        document.head.appendChild(sc);
+      });
+      return pdfjsLoadPromise;
+    }
+
     function ocrDigitNormalize(s) {
       return String(s || '').toUpperCase()
         .replace(/[^A-Z0-9]/g, '')
@@ -1336,49 +1463,193 @@
         .replace(/[IL]/g, '1')
         .replace(/S/g, '5')
         .replace(/B/g, '8')
-        .replace(/Z/g, '2');
+        .replace(/Z/g, '2')
+        .replace(/G/g, '6');
     }
 
-    function prepareImageForOcr(file) {
+    // Biaya substitusi rendah untuk karakter yang sering tertukar oleh OCR (misal 0/O/D, 1/I/L, 2/Z, 5/S, 6/G, 8/B, 4/A)
+    const OCR_CONFUSABLE_PAIRS = new Set([
+      '0O','O0','0Q','Q0','0D','D0','OD','DO','OQ','QO',
+      '1I','I1','1L','L1','1J','J1','IL','LI',
+      '2Z','Z2','5S','S5','6G','G6','8B','B8','4A','A4','7T','T7',
+      'CG','GC','UV','VU','MN','NM','HN','NH','PR','RP','EF','FE','VW','WV'
+    ]);
+
+    function ocrCharSubCost(a, b) {
+      if (a === b) return 0;
+      if (OCR_CONFUSABLE_PAIRS.has(a + b)) return 0.35;
+      return 1;
+    }
+
+    // Weighted Levenshtein similarity antara dua string pendek (0..1)
+    function ocrWeightedSimilarity(a, b) {
+      const m = a.length, n = b.length;
+      if (!m || !n) return 0;
+      if (a === b) return 1;
+      const maxLen = Math.max(m, n);
+      let prev = new Float32Array(n + 1);
+      let curr = new Float32Array(n + 1);
+      for (let j = 0; j <= n; j++) prev[j] = j;
+      for (let i = 1; i <= m; i++) {
+        curr[0] = i;
+        const ca = a[i - 1];
+        for (let j = 1; j <= n; j++) {
+          const cb = b[j - 1];
+          const sub = prev[j - 1] + ocrCharSubCost(ca, cb);
+          const del = prev[j] + 1;
+          const ins = curr[j - 1] + 1;
+          curr[j] = sub < del ? (sub < ins ? sub : ins) : (del < ins ? del : ins);
+        }
+        const tmp = prev; prev = curr; curr = tmp;
+      }
+      return Math.max(0, 1 - prev[n] / maxLen);
+    }
+
+    // Cari kecocokan fuzzy terbaik untuk `needle` di dalam teks panjang `haystack` (sliding window)
+    function bestFuzzySubstringSim(haystack, needle) {
+      if (!haystack || !needle) return 0;
+      if (haystack.includes(needle)) return 1;
+      const nLen = needle.length;
+      const hLen = haystack.length;
+      if (nLen < 5 || hLen < nLen - 2) return 0;
+
+      // Cari seed posisi pakai 3-gram agar cepat walau teks panjang
+      const candidateStarts = new Set();
+      const step = nLen >= 10 ? 2 : 1;
+      for (let k = 0; k <= nLen - 3; k += step) {
+        const tri = needle.slice(k, k + 3);
+        let pos = haystack.indexOf(tri);
+        while (pos !== -1) {
+          const st = Math.max(0, pos - k);
+          candidateStarts.add(st);
+          if (st > 0) candidateStarts.add(st - 1);
+          pos = haystack.indexOf(tri, pos + 1);
+        }
+      }
+
+      // Jika belum ketemu seed 3-gram, fallback scan jendela untuk haystack <= 2500 char
+      if (candidateStarts.size === 0 && hLen <= 2500) {
+        for (let st = 0; st <= hLen - nLen + 1; st += 2) {
+          candidateStarts.add(st);
+        }
+      }
+
+      let best = 0;
+      for (const st of candidateStarts) {
+        const win = haystack.slice(st, Math.min(hLen, st + nLen + 2));
+        if (win.length < nLen - 2) continue;
+        // Uji panjang exact & ±1
+        for (let delta = 0; delta <= 1; delta++) {
+          const sliceLen = Math.min(win.length, nLen + delta);
+          if (sliceLen < nLen - 1) continue;
+          const sim = ocrWeightedSimilarity(needle, win.slice(0, sliceLen));
+          if (sim > best) best = sim;
+          if (best >= 0.98) return best;
+        }
+        if (win.length >= nLen - 1 && nLen >= 7) {
+          const simShort = ocrWeightedSimilarity(needle, win.slice(0, nLen - 1));
+          if (simShort > best) best = simShort;
+        }
+      }
+      return best;
+    }
+
+    function createGrayscaleCanvas(img, maxDim = 2000, contrast = 1.15, rotateDeg = 0) {
+      let w = img.naturalWidth || img.width;
+      let h = img.naturalHeight || img.height;
+      if (w > maxDim || h > maxDim) {
+        const r = Math.min(maxDim / w, maxDim / h);
+        w = Math.round(w * r);
+        h = Math.round(h * r);
+      }
+      const canvas = document.createElement('canvas');
+      if (rotateDeg === 90 || rotateDeg === 270) {
+        canvas.width = h;
+        canvas.height = w;
+      } else {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.save();
+      if (rotateDeg) {
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate((rotateDeg * Math.PI) / 180);
+        ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      } else {
+        ctx.drawImage(img, 0, 0, w, h);
+      }
+      ctx.restore();
+
+      try {
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const d = imgData.data;
+        const intercept = 128 * (1 - contrast);
+        for (let i = 0; i < d.length; i += 4) {
+          const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          const v = Math.max(0, Math.min(255, gray * contrast + intercept));
+          d[i] = d[i + 1] = d[i + 2] = v;
+        }
+        ctx.putImageData(imgData, 0, 0);
+      } catch (_) {}
+      return canvas;
+    }
+
+    // Adaptive local thresholding (integral image) — sangat kuat untuk foto kertas berbayang / cahaya bengkel
+    function createAdaptiveBinaryCanvas(srcCanvas) {
+      const w = srcCanvas.width, h = srcCanvas.height;
+      const out = document.createElement('canvas');
+      out.width = w;
+      out.height = h;
+      const ctx = out.getContext('2d');
+      ctx.drawImage(srcCanvas, 0, 0);
+      try {
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+        const integral = new Float64Array((w + 1) * (h + 1));
+        for (let y = 0; y < h; y++) {
+          let rowSum = 0;
+          const rowOff = (y + 1) * (w + 1);
+          const prevOff = y * (w + 1);
+          for (let x = 0; x < w; x++) {
+            const v = d[(y * w + x) * 4];
+            rowSum += v;
+            integral[rowOff + x + 1] = integral[prevOff + x + 1] + rowSum;
+          }
+        }
+        const half = Math.max(12, Math.floor(Math.min(w, h) / 40));
+        const bias = 10;
+        for (let y = 0; y < h; y++) {
+          const y1 = Math.max(0, y - half);
+          const y2 = Math.min(h - 1, y + half);
+          for (let x = 0; x < w; x++) {
+            const x1 = Math.max(0, x - half);
+            const x2 = Math.min(w - 1, x + half);
+            const count = (x2 - x1 + 1) * (y2 - y1 + 1);
+            const sum = integral[(y2 + 1) * (w + 1) + (x2 + 1)]
+              - integral[y1 * (w + 1) + (x2 + 1)]
+              - integral[(y2 + 1) * (w + 1) + x1]
+              + integral[y1 * (w + 1) + x1];
+            const idx = (y * w + x) * 4;
+            const bw = d[idx] < (sum / count - bias) ? 0 : 255;
+            d[idx] = d[idx + 1] = d[idx + 2] = bw;
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+      } catch (_) {}
+      return out;
+    }
+
+    function loadFileAsImage(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = () => reject(new Error('Gagal membaca file foto'));
         reader.onload = (ev) => {
           const thumbUrl = ev.target.result;
           const img = new Image();
-          img.onload = () => {
-            const maxDim = 1500;
-            let w = img.naturalWidth || img.width;
-            let h = img.naturalHeight || img.height;
-            if (w > maxDim || h > maxDim) {
-              const r = Math.min(maxDim / w, maxDim / h);
-              w = Math.round(w * r);
-              h = Math.round(h * r);
-            }
-            const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, w, h);
-            ctx.drawImage(img, 0, 0, w, h);
-
-            // Tingkatkan kontras grayscale agar tulisan stiker/label lebih tajam dibaca OCR
-            try {
-              const imgData = ctx.getImageData(0, 0, w, h);
-              const d = imgData.data;
-              const contrast = 1.35;
-              const intercept = 128 * (1 - contrast);
-              for (let i = 0; i < d.length; i += 4) {
-                const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                const v = Math.max(0, Math.min(255, gray * contrast + intercept));
-                d[i] = d[i + 1] = d[i + 2] = v;
-              }
-              ctx.putImageData(imgData, 0, 0);
-            } catch (_) {}
-
-            resolve({ img, canvas, thumbUrl });
-          };
+          img.onload = () => resolve({ img, thumbUrl });
           img.onerror = () => reject(new Error('Format gambar tidak valid'));
           img.src = thumbUrl;
         };
@@ -1407,7 +1678,8 @@
       const upper = combined.toUpperCase();
       const compact = upper.replace(/[^A-Z0-9]/g, '');
       const digitNorm = ocrDigitNormalize(upper);
-      const stopWords = new Set(['ASSY', 'ASSEMBLY', 'PART', 'PARTS', 'SUB', 'THE', 'AND', 'FOR', 'WITH', 'LEFT', 'RIGHT', 'FRONT', 'REAR', 'UPPER', 'LOWER', 'BYD', 'DENZA', 'MADE', 'CHINA', 'QTY', 'PCS', 'DATE']);
+      const textTokens = upper.split(/[^A-Z0-9]+/).filter((w) => w.length >= 3);
+      const stopWords = new Set(['ASSY', 'ASSEMBLY', 'PART', 'PARTS', 'SUB', 'THE', 'AND', 'FOR', 'WITH', 'LEFT', 'RIGHT', 'FRONT', 'REAR', 'UPPER', 'LOWER', 'BYD', 'DENZA', 'MADE', 'CHINA', 'QTY', 'PCS', 'DATE', 'CLAIM', 'NUMBER', 'MODEL', 'INDONESIA', 'HARMONY']);
 
       const matches = [];
 
@@ -1416,63 +1688,109 @@
         let matchField = '';
         let matchValue = '';
 
-        // 1. Cek No. Claim
+        // 1. Cek No. Claim (Exact -> Normalized -> Base tanpa _01 -> Suffix unik -> Fuzzy OCR)
         const claim = (it.dmsClaimNo || '').trim();
-        if (claim.length >= 6) {
+        if (claim.length >= 5) {
           const cComp = claim.toUpperCase().replace(/[^A-Z0-9]/g, '');
           const cDig = ocrDigitNormalize(claim);
+          const cBase = claim.split(/[_-]/)[0].toUpperCase().replace(/[^A-Z0-9]/g, '');
+          const cTail = cComp.length >= 9 ? cComp.slice(-9) : cComp;
+          const cBaseTail = cBase.length >= 8 ? cBase.slice(-8) : cBase;
+
           if (compact.includes(cComp) || digitNorm.includes(cDig)) {
             bestScore = 100;
             matchField = 'No. Claim';
             matchValue = claim;
-          } else if (cComp.length >= 10) {
-            const tail = cComp.slice(-10);
-            if (compact.includes(tail) || digitNorm.includes(ocrDigitNormalize(tail))) {
-              bestScore = 96;
+          } else if (cBase.length >= 8 && (compact.includes(cBase) || digitNorm.includes(ocrDigitNormalize(cBase)))) {
+            bestScore = 97;
+            matchField = 'No. Claim';
+            matchValue = claim.split(/[_-]/)[0];
+          } else if (cTail.length >= 8 && (compact.includes(cTail) || digitNorm.includes(ocrDigitNormalize(cTail)))) {
+            bestScore = 95;
+            matchField = 'No. Claim';
+            matchValue = claim;
+          } else if (cBaseTail.length >= 7 && (compact.includes(cBaseTail) || digitNorm.includes(ocrDigitNormalize(cBaseTail)))) {
+            bestScore = 93;
+            matchField = 'No. Claim';
+            matchValue = claim.split(/[_-]/)[0];
+          } else {
+            const simFull = Math.max(
+              bestFuzzySubstringSim(compact, cComp),
+              cBase.length >= 8 ? bestFuzzySubstringSim(compact, cBase) : 0
+            );
+            const simTail = cTail.length >= 8 ? bestFuzzySubstringSim(digitNorm, ocrDigitNormalize(cTail)) : 0;
+            if (simFull >= 0.78) {
+              bestScore = Math.round(78 + simFull * 18);
+              matchField = 'No. Claim';
+              matchValue = claim;
+            } else if (simTail >= 0.85) {
+              bestScore = Math.round(75 + simTail * 16);
               matchField = 'No. Claim';
               matchValue = claim;
             }
           }
         }
 
-        // 2. Cek SAP No. / No. Part
+        // 2. Cek VIN / No. Rangka (Full 17 char, 8 digit terakhir, & Fuzzy OCR)
+        const vin = (it.vin || '').trim();
+        if (vin.length >= 7 && bestScore < 98) {
+          const vComp = vin.toUpperCase().replace(/[^A-Z0-9]/g, '');
+          const vDig = ocrDigitNormalize(vin);
+          const vTail = vComp.length >= 8 ? vComp.slice(-8) : vComp;
+          if (compact.includes(vComp) || digitNorm.includes(vDig)) {
+            if (98 > bestScore) { bestScore = 98; matchField = 'VIN'; matchValue = vin; }
+          } else if (vTail.length >= 7 && (compact.includes(vTail) || digitNorm.includes(ocrDigitNormalize(vTail)))) {
+            if (94 > bestScore) { bestScore = 94; matchField = 'VIN'; matchValue = vin; }
+          } else {
+            const simV = bestFuzzySubstringSim(compact, vComp);
+            const simVT = vTail.length >= 7 ? bestFuzzySubstringSim(compact, vTail) : 0;
+            if (simV >= 0.78 && Math.round(76 + simV * 18) > bestScore) {
+              bestScore = Math.round(76 + simV * 18);
+              matchField = 'VIN';
+              matchValue = vin;
+            } else if (simVT >= 0.84 && Math.round(74 + simVT * 16) > bestScore) {
+              bestScore = Math.round(74 + simVT * 16);
+              matchField = 'VIN';
+              matchValue = vin;
+            }
+          }
+        }
+
+        // 3. Cek SAP No. / No. Part (Full, Base sebelum '-', & Fuzzy OCR)
         const sap = (it.sapNo || '').trim();
         if (sap.length >= 5 && bestScore < 95) {
           const sComp = sap.toUpperCase().replace(/[^A-Z0-9]/g, '');
           const sDig = ocrDigitNormalize(sap);
           const sBase = sap.split('-')[0].replace(/[^A-Z0-9]/gi, '').toUpperCase();
           if (compact.includes(sComp) || (sDig.length >= 6 && digitNorm.includes(sDig))) {
-            bestScore = 95;
-            matchField = 'SAP No.';
-            matchValue = sap;
-          } else if (sBase.length >= 7 && (compact.includes(sBase) || digitNorm.includes(ocrDigitNormalize(sBase)))) {
-            bestScore = 92;
-            matchField = 'SAP No.';
-            matchValue = sap;
+            if (95 > bestScore) { bestScore = 95; matchField = 'SAP No.'; matchValue = sap; }
+          } else if (sBase.length >= 6 && (compact.includes(sBase) || digitNorm.includes(ocrDigitNormalize(sBase)))) {
+            if (92 > bestScore) { bestScore = 92; matchField = 'SAP No.'; matchValue = sap; }
+          } else if (sBase.length >= 7) {
+            const simS = bestFuzzySubstringSim(digitNorm, ocrDigitNormalize(sBase));
+            if (simS >= 0.86 && Math.round(72 + simS * 18) > bestScore) {
+              bestScore = Math.round(72 + simS * 18);
+              matchField = 'SAP No.';
+              matchValue = sap;
+            }
           }
         }
 
-        // 3. Cek VIN
-        const vin = (it.vin || '').trim();
-        if (vin.length >= 8 && bestScore < 90) {
-          const vComp = vin.toUpperCase().replace(/[^A-Z0-9]/g, '');
-          const vTail = vComp.slice(-8);
-          if (compact.includes(vComp) || (vTail.length >= 8 && (compact.includes(vTail) || digitNorm.includes(ocrDigitNormalize(vTail))))) {
-            bestScore = 90;
-            matchField = 'VIN';
-            matchValue = vin;
-          }
-        }
-
-        // 4. Cek Nama Spare Part (kata-kata khas)
+        // 4. Cek Nama Spare Part (exact + fuzzy word matching)
         const pname = (it.partName || '').trim();
         if (pname && bestScore < 85) {
           const pWords = pname.toUpperCase().split(/[^A-Z0-9]+/).filter((w) => w.length >= 3 && !stopWords.has(w));
           if (pWords.length > 0) {
-            const matchedWords = pWords.filter((w) => upper.includes(w));
+            const matchedWords = pWords.filter((w) => {
+              if (upper.includes(w)) return true;
+              if (w.length >= 5) {
+                return textTokens.some((tk) => Math.abs(tk.length - w.length) <= 1 && ocrWeightedSimilarity(tk, w) >= 0.82);
+              }
+              return false;
+            });
             const ratio = matchedWords.length / pWords.length;
             if ((matchedWords.length >= 2 && ratio >= 0.45) || (matchedWords.length === 1 && matchedWords[0].length >= 6 && pWords.length <= 2)) {
-              const sc = Math.round(55 + ratio * 28);
+              const sc = Math.round(58 + ratio * 26);
               if (sc > bestScore) {
                 bestScore = sc;
                 matchField = 'Nama Part';
@@ -1489,7 +1807,18 @@
 
       matches.sort((a, b) => b.score - a.score);
 
-      // Ekstrak kandidat kode/teks untuk tombol chip cepat
+      // Pastikan semua part dengan skor kuat ikut ditampilkan (termasuk jika banyak baris punya No. Claim / VIN / SAP yang sama!)
+      const topScore = matches.length ? matches[0].score : 0;
+      const strongThreshold = topScore >= 90 ? 84 : Math.max(60, topScore - 10);
+      const strongMatches = matches.filter((m) => m.score >= strongThreshold);
+
+      // Hitung jumlah part untuk setiap nilai unik yang cocok agar chip menampilkan misal "(3 part)"
+      const countByVal = new Map();
+      strongMatches.forEach((m) => {
+        const k = `${m.field}|${m.value.toUpperCase()}`;
+        countByVal.set(k, (countByVal.get(k) || 0) + 1);
+      });
+
       const chips = [];
       const addChip = (label, value, matched = false) => {
         const cleanVal = String(value || '').trim();
@@ -1499,22 +1828,40 @@
         }
       };
 
-      matches.slice(0, 4).forEach((m) => addChip(`${m.field}: ${m.value}`, m.value, true));
+      strongMatches.forEach((m) => {
+        const k = `${m.field}|${m.value.toUpperCase()}`;
+        const cnt = countByVal.get(k) || 1;
+        addChip(`${m.field}: ${m.value}${cnt > 1 ? ` (${cnt} part)` : ''}`, m.value, true);
+      });
       barcodeTexts.forEach((b) => addChip(`QR/Barcode: ${b}`, b, false));
 
-      const claimRegex = /\bAP[A-Z0-9_-]{8,}\b/g;
+      const claimRegex = /\b(?:AP|CL|WC)[A-Z0-9_-]{6,}\b/g;
       const sapRegex = /\b\d{6,10}-\d{2}\b/g;
       const vinRegex = /\b[A-HJ-NPR-Z0-9]{17}\b/g;
-      (upper.match(claimRegex) || []).slice(0, 3).forEach((v) => addChip(`Claim: ${v}`, v, false));
-      (upper.match(sapRegex) || []).slice(0, 3).forEach((v) => addChip(`SAP: ${v}`, v, false));
-      (upper.match(vinRegex) || []).slice(0, 2).forEach((v) => addChip(`VIN: ${v}`, v, false));
+      (upper.match(claimRegex) || []).slice(0, 4).forEach((v) => addChip(`Claim: ${v}`, v, false));
+      (upper.match(sapRegex) || []).slice(0, 4).forEach((v) => addChip(`SAP: ${v}`, v, false));
+      (upper.match(vinRegex) || []).slice(0, 3).forEach((v) => addChip(`VIN: ${v}`, v, false));
 
       if (chips.length === 0) {
-        const fallbackWords = upper.split(/[^A-Z0-9-]+/).filter((w) => w.length >= 4 && !stopWords.has(w)).slice(0, 5);
+        const fallbackWords = upper.split(/[^A-Z0-9_-]+/).filter((w) => w.length >= 4 && !stopWords.has(w)).slice(0, 6);
         fallbackWords.forEach((w) => addChip(w, w, false));
       }
 
-      return { matches, chips };
+      return { matches: strongMatches, allMatches: matches, chips };
+    }
+
+    async function runOcrOnCanvas(canvas, labelPrefix = 'Membaca tulisan...') {
+      const Tesseract = await loadTesseractLib();
+      const ocrRes = await Tesseract.recognize(canvas, 'eng', {
+        logger: (m) => {
+          if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+            showLoading(`${labelPrefix} ${Math.round(m.progress * 100)}%`);
+          } else if (m.status === 'loading language traineddata') {
+            showLoading('Mengunduh kamus baca foto (1x saja)...');
+          }
+        }
+      });
+      return (ocrRes?.data?.text || '').trim();
     }
 
     async function handleSearchPhoto(inputEl) {
@@ -1523,65 +1870,106 @@
       inputEl.value = '';
 
       if (items.length === 0) {
-        showToast('Belum ada data part. Import Excel dulu sebelum mencari.', 'warning');
+        showToast('Belum ada data part. Import data dulu sebelum mencari.', 'warning');
         return;
       }
 
       showLoading('Menyiapkan foto...');
       try {
-        const { img, canvas, thumbUrl } = await prepareImageForOcr(file);
+        const { img, thumbUrl } = await loadFileAsImage(file);
         showLoading('Memindai Barcode / QR...');
         const barcodes = await detectBarcodesInImage(img);
 
-        // Cek dulu apakah barcode/QR langsung cocok dengan data yang ada (super cepat!)
-        let ocrText = '';
+        let allOcrTexts = [];
         let result = barcodes.length > 0 ? matchItemsFromPhotoText('', barcodes) : { matches: [], chips: [] };
 
+        // PASS 1: Clean High-Res Grayscale OCR
         if (result.matches.length === 0) {
-          showLoading('Memuat mesin baca tulisan...');
-          const Tesseract = await loadTesseractLib();
-          const ocrRes = await Tesseract.recognize(canvas, 'eng', {
-            logger: (m) => {
-              if (m.status === 'recognizing text' && typeof m.progress === 'number') {
-                showLoading(`Membaca tulisan di foto... ${Math.round(m.progress * 100)}%`);
-              } else if (m.status === 'loading language traineddata') {
-                showLoading('Mengunduh kamus baca foto (1x saja)...');
-              }
-            }
-          });
-          ocrText = (ocrRes?.data?.text || '').trim();
-          result = matchItemsFromPhotoText(ocrText, barcodes);
+          const cleanCanvas = createGrayscaleCanvas(img, 2000, 1.15, 0);
+          const t1 = await runOcrOnCanvas(cleanCanvas, 'Membaca tulisan (Tahap 1)...');
+          if (t1) allOcrTexts.push(t1);
+          result = matchItemsFromPhotoText(allOcrTexts.join('\n'), barcodes);
+
+          // PASS 2: Adaptive Threshold Binarization (sangat efektif untuk kertas berbayang / stiker mengkilap)
+          if (result.matches.length === 0) {
+            showLoading('Mempertajam kontras kertas (Tahap 2)...');
+            const binCanvas = createAdaptiveBinaryCanvas(cleanCanvas);
+            const t2 = await runOcrOnCanvas(binCanvas, 'Membaca ulang teks tajam (Tahap 2)...');
+            if (t2) allOcrTexts.push(t2);
+            result = matchItemsFromPhotoText(allOcrTexts.join('\n'), barcodes);
+          }
+
+          // PASS 3: Rotasi 90° jika foto diambil miring/menyamping
+          if (result.matches.length === 0) {
+            showLoading('Mencoba orientasi miring 90° (Tahap 3)...');
+            const rotCanvas = createGrayscaleCanvas(img, 1800, 1.2, 90);
+            const t3 = await runOcrOnCanvas(rotCanvas, 'Membaca teks miring (Tahap 3)...');
+            if (t3) allOcrTexts.push(t3);
+            result = matchItemsFromPhotoText(allOcrTexts.join('\n'), barcodes);
+          }
         }
 
-        // Tampilkan hasil di banner
+        const combinedRaw = [ ...barcodes, ...allOcrTexts ].join('\n').trim();
         const banner = document.getElementById('photoSearchBanner');
         document.getElementById('psThumb').src = thumbUrl;
         const titleEl = document.getElementById('psTitle');
         const subEl = document.getElementById('psSubtitle');
         const chipsEl = document.getElementById('psChips');
+        const rawDetails = document.getElementById('psRawDetails');
+        const rawTextEl = document.getElementById('psRawText');
 
-        if (result.matches.length > 0) {
-          const top = result.matches[0];
-          const inp = document.getElementById('searchInput');
-          inp.value = top.value;
-          document.getElementById('btnClearSearch').classList.remove('hidden');
-          document.getElementById('filterModel').value = '';
-          document.getElementById('filterStatus').value = '';
-
-          const matchedCount = getFilteredItems().length;
-          titleEl.textContent = `Ditemukan ${matchedCount} part cocok (${top.field}: ${top.value})`;
-          subEl.textContent = top.item.partName || '';
-          showToast(`Cocok ${top.field}: ${top.value}`, 'success');
+        if (combinedRaw) {
+          rawTextEl.textContent = combinedRaw.slice(0, 1200);
+          rawDetails.classList.remove('hidden');
         } else {
-          const previewText = [ ...barcodes, ocrText ].join(' ').replace(/\s+/g, ' ').trim();
-          titleEl.textContent = 'Belum ada data yang persis cocok dari foto';
-          subEl.textContent = previewText ? `Terbaca: "${previewText.slice(0, 90)}"` : 'Tulisan tidak terbaca jelas — coba foto lebih dekat & terang.';
-          showToast('Tidak ada data cocok, coba pilih kata kunci atau foto ulang', 'warning');
+          rawDetails.classList.add('hidden');
         }
 
-        chipsEl.innerHTML = result.chips.map((c) => `
+        const matchedIds = Array.from(new Set(result.matches.map((m) => m.item.id)));
+
+        if (matchedIds.length > 0) {
+          const top = result.matches[0];
+          const distinctValues = new Set(result.matches.map((m) => m.value.toUpperCase()));
+          const inp = document.getElementById('searchInput');
+
+          document.getElementById('filterModel').value = '';
+          document.getElementById('filterStatus').value = '';
+          document.getElementById('btnClearSearch').classList.remove('hidden');
+
+          if (distinctValues.size === 1) {
+            // Semua baris cocok pada 1 nilai yang sama (misal 1 VIN atau 1 No. Claim yang punya banyak baris!)
+            photoMatchedIds = new Set(matchedIds);
+            inp.value = top.value;
+          } else {
+            // Foto memuat beberapa No. Claim / VIN / SAP berbeda — tampilkan SEMUA baris yang cocok!
+            photoMatchedIds = new Set(matchedIds);
+            inp.value = '';
+          }
+
+          const shownCount = getFilteredItems().length;
+          titleEl.textContent = `Ditemukan ${shownCount} kolom/part cocok (${top.field}: ${top.value}${distinctValues.size > 1 ? ` +${distinctValues.size - 1} lainnya` : ''})`;
+          subEl.textContent = shownCount > 1
+            ? `Menampilkan seluruh ${shownCount} data yang cocok. Ketuk chip di bawah untuk menyaring lebih spesifik.`
+            : (top.item.partName || '');
+          showToast(`Ketemu ${shownCount} data cocok (${top.field})!`, 'success');
+        } else {
+          photoMatchedIds = null;
+          const previewText = combinedRaw.replace(/\s+/g, ' ').trim();
+          titleEl.textContent = 'Belum ada data persis cocok dari foto';
+          subEl.textContent = previewText
+            ? `Terbaca: "${previewText.slice(0, 100)}" — ketuk chip di bawah atau foto lebih dekat & fokus.`
+            : 'Tulisan tidak terbaca — pastikan foto terang, fokus, dan teks tidak terlalu kecil.';
+          showToast('Belum ada data cocok, cek teks terbaca atau foto ulang lebih dekat', 'warning');
+        }
+
+        let chipsHtml = '';
+        if (matchedIds.length > 1) {
+          chipsHtml += `<button type="button" onclick="applyShowAllPhotoMatches('${matchedIds.join(',')}')" class="px-2 py-0.5 rounded-full text-[11px] font-bold border bg-slate-900 text-white border-slate-900 hover:bg-slate-800">Semua Cocok (${matchedIds.length})</button>`;
+        }
+        chipsHtml += result.chips.map((c) => `
           <button type="button" onclick="applySearchChip('${escapeHtml(c.value).replace(/'/g, "\\'")}')" class="px-2 py-0.5 rounded-full text-[11px] font-semibold border transition ${c.matched ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-500' : 'bg-white text-blue-800 border-blue-200 hover:bg-blue-100'}">${escapeHtml(c.label)}</button>
         `).join('');
+        chipsEl.innerHTML = chipsHtml;
 
         banner.classList.remove('hidden');
         if (activeTab !== 'list') switchTab('list');
@@ -2426,124 +2814,543 @@
       return imageMap;
     }
 
-    async function handleImportFile(inputEl) {
-      const file = inputEl.files?.[0];
-      if (!file) return;
-      inputEl.value = '';
+    function openImportSourceModal() {
+      document.getElementById('importSourceModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
 
-      showLoading('Membaca file & mengekstrak foto...');
-      try {
-        const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf, { type: 'array' });
-        const ws = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', range: 0 });
+    function closeImportSourceModal() {
+      document.getElementById('importSourceModal').classList.add('hidden');
+    }
 
-        if (!rows || rows.length < 2) {
-          showToast('File kosong atau format tidak dikenali', 'error');
-          hideLoading();
-          return;
+    function parseMatrixToItems(rows, imageMap = new Map(), sourceTag = '') {
+      if (!rows || rows.length < 2) return { parsedItems: [], formatLabel: sourceTag || 'Tabel Data', totalExtractedPhotos: 0 };
+
+      let headerRowIdx = 0;
+      let headerFound = false;
+      for (let r = 0; r < Math.min(rows.length, 6); r++) {
+        const joined = rows[r].map((c) => String(c || '').toLowerCase()).join('|');
+        if (joined.includes('claim') || joined.includes('sap') || joined.includes('no part') || joined.includes('spare part') || joined.includes('vin')) {
+          headerRowIdx = r;
+          headerFound = true;
+          break;
         }
+      }
+      if (!headerFound) return { parsedItems: [], formatLabel: sourceTag || 'Tabel Data', totalExtractedPhotos: 0 };
 
-        // Deteksi baris header (baris 0 atau 1)
-        let headerRowIdx = 0;
-        for (let r = 0; r < Math.min(rows.length, 5); r++) {
-          const joined = rows[r].map((c) => String(c).toLowerCase()).join('|');
-          if (joined.includes('claim') || joined.includes('sap') || joined.includes('no part') || joined.includes('spare part')) {
-            headerRowIdx = r;
-            break;
-          }
-        }
+      const headers = rows[headerRowIdx].map((h) => String(h || '').trim().toLowerCase());
+      const findCol = (preds) => headers.findIndex((h) => preds.some((p) => p(h)));
 
-        const headers = rows[headerRowIdx].map((h) => String(h || '').trim().toLowerCase());
-        const findCol = (preds) => headers.findIndex((h) => preds.some((p) => p(h)));
+      const colMap = {
+        market: findCol([(h) => h === 'market']),
+        branch: findCol([(h) => h.includes('general dealer') || h.includes('branch') || h.includes('cabang')]),
+        dealer: findCol([(h) => h === 'dealer' || h === 'brand']),
+        sapNo: findCol([(h) => h.includes('sap') || h === 'no part' || h.includes('no. part') || h.includes('part no') || h.includes('part number') || h.includes('material')]),
+        partName: findCol([(h) => h.includes('spare part') || h === 'name part' || h.includes('part name') || h.includes('nama part') || h.includes('description')]),
+        vehicleModel: findCol([(h) => h.includes('vehicle') || h.includes('type car') || h === 'model' || h.includes('car type') || h.includes('tipe mobil')]),
+        qty: findCol([(h) => h === 'number' || h === 'qty' || h.includes('quantity') || h === 'jumlah']),
+        needDestroy: findCol([(h) => h.includes('need to be destroyed') || h.includes('need destroy')]),
+        destroyed: findCol([(h) => h === 'whether destroyed' || (h.includes('destroyed') && !h.includes('need') && !h.includes('time'))]),
+        destroyedTime: findCol([(h) => h.includes('destroyed time') || h === 'date' || h.includes('tanggal')]),
+        dmsClaimNo: findCol([(h) => h.includes('dms claim') || h === 'no claim' || h.includes('no. claim') || h.includes('claim no') || h.includes('claim number') || h.includes('no klaim') || h === 'claim']),
+        claimReport: findCol([(h) => h.includes('claim report') || h.includes('remark') || h.includes('note') || h.includes('catatan')]),
+        vin: findCol([(h) => h === 'vin' || h.includes('vin') || h.includes('chassis') || h.includes('rangka')]),
+        photoBefore: findCol([(h) => h.includes('before')]),
+        photoAfter: findCol([(h) => h.includes('after')]),
+        photoLabel: findCol([(h) => h.includes('label') || h.includes('sn photo')])
+      };
 
-        const colMap = {
-          market: findCol([(h) => h === 'market']),
-          branch: findCol([(h) => h.includes('general dealer') || h.includes('branch')]),
-          dealer: findCol([(h) => h === 'dealer']),
-          sapNo: findCol([(h) => h.includes('sap') || h === 'no part' || h.includes('part no') || h.includes('part number')]),
-          partName: findCol([(h) => h.includes('spare part') || h === 'name part' || h.includes('part name')]),
-          vehicleModel: findCol([(h) => h.includes('vehicle') || h.includes('type car') || h === 'model' || h.includes('car type')]),
-          qty: findCol([(h) => h === 'number' || h === 'qty' || h.includes('quantity')]),
-          needDestroy: findCol([(h) => h.includes('need to be destroyed') || h.includes('need destroy')]),
-          destroyed: findCol([(h) => h === 'whether destroyed' || (h.includes('destroyed') && !h.includes('need') && !h.includes('time'))]),
-          destroyedTime: findCol([(h) => h.includes('destroyed time') || h === 'date']),
-          dmsClaimNo: findCol([(h) => h.includes('dms claim') || h === 'no claim' || h.includes('no. claim') || h.includes('no claim') || h.includes('claim no') || h.includes('claim number') || h === 'claim']),
-          claimReport: findCol([(h) => h.includes('claim report') || h.includes('remark') || h.includes('note')]),
-          vin: findCol([(h) => h === 'vin' || h.includes('vin') || h.includes('chassis') || h.includes('rangka')]),
-          photoBefore: findCol([(h) => h.includes('before')]),
-          photoAfter: findCol([(h) => h.includes('after')]),
-          photoLabel: findCol([(h) => h.includes('label') || h.includes('sn photo')])
+      const isScraping = colMap.photoBefore === -1 && colMap.vin >= 0;
+      const formatLabel = sourceTag
+        ? sourceTag
+        : (isScraping
+            ? 'List Scraping (Data Siap Foto)'
+            : (colMap.market === 0 ? 'Template Laporan (15 Kolom)' : 'Template Laporan (16 Kolom)'));
+
+      const parsedItems = [];
+      let totalExtractedPhotos = 0;
+
+      for (let r = headerRowIdx + 1; r < rows.length; r++) {
+        const row = rows[r];
+        if (!row || row.every((c) => String(c || '').trim() === '')) continue;
+
+        const firstCell = String(row[0] || '').trim().toLowerCase();
+        const needCell = colMap.needDestroy >= 0 ? String(row[colMap.needDestroy] || '').trim().toLowerCase() : '';
+        if (firstCell === 'for example' || needCell.includes('fill in by byd')) continue;
+
+        const dmsClaimNo = colMap.dmsClaimNo >= 0 ? String(row[colMap.dmsClaimNo] || '').trim() : '';
+        const sapNo = colMap.sapNo >= 0 ? String(row[colMap.sapNo] || '').trim() : '';
+        const partName = colMap.partName >= 0 ? String(row[colMap.partName] || '').trim() : '';
+        const vin = colMap.vin >= 0 ? String(row[colMap.vin] || '').trim() : '';
+        if (!dmsClaimNo && !sapNo && !partName && !vin) continue;
+
+        const photos = {
+          before: colMap.photoBefore >= 0 ? (imageMap.get(`${r}_${colMap.photoBefore}`) || []) : [],
+          after:  colMap.photoAfter >= 0  ? (imageMap.get(`${r}_${colMap.photoAfter}`)  || []) : [],
+          label:  colMap.photoLabel >= 0  ? (imageMap.get(`${r}_${colMap.photoLabel}`)  || []) : []
         };
+        totalExtractedPhotos += photos.before.length + photos.after.length + photos.label.length;
 
-        const isScraping = colMap.photoBefore === -1 && colMap.vin >= 0;
-        const formatLabel = isScraping
-          ? 'List Scraping (Data Siap Foto)'
-          : (colMap.market === 0 ? 'Template Laporan (15 Kolom)' : 'Template Laporan (16 Kolom)');
+        const rawReport = colMap.claimReport >= 0 ? String(row[colMap.claimReport] || '').trim() : '';
+        const cleanReport = rawReport.toLowerCase().includes('if claim report is not submitted') ? '' : rawReport;
 
-        // Ekstrak gambar tertanam jika .xlsx
-        let imageMap = new Map();
-        if (file.name.toLowerCase().endsWith('.xlsx') && (colMap.photoBefore >= 0 || colMap.photoAfter >= 0 || colMap.photoLabel >= 0)) {
-          imageMap = await extractEmbeddedImagesFromXlsx(buf);
+        parsedItems.push({
+          id: uid(),
+          order: parsedItems.length,
+          market: colMap.market >= 0 ? String(row[colMap.market] || '').trim() : '',
+          branch: colMap.branch >= 0 ? String(row[colMap.branch] || '').trim() : '',
+          dealer: colMap.dealer >= 0 ? String(row[colMap.dealer] || '').trim() : '',
+          sapNo,
+          partName,
+          vehicleModel: colMap.vehicleModel >= 0 ? String(row[colMap.vehicleModel] || '').trim() : '',
+          vin,
+          qty: colMap.qty >= 0 ? (parseInt(row[colMap.qty], 10) || 1) : 1,
+          needDestroy: colMap.needDestroy >= 0 ? (String(row[colMap.needDestroy] || '').trim() || 'YES') : 'YES',
+          destroyed: colMap.destroyed >= 0 ? (String(row[colMap.destroyed] || '').trim() || (photos.after.length ? 'YES' : '')) : '',
+          destroyedTime: colMap.destroyedTime >= 0 ? formatExcelDate(row[colMap.destroyedTime]) : '',
+          dmsClaimNo,
+          claimReport: cleanReport,
+          photos
+        });
+      }
+
+      return { parsedItems, formatLabel, totalExtractedPhotos };
+    }
+
+    // Ekstraksi cerdas untuk PDF, Foto/OCR, & TXT (baik tabel maupun dokumen bebas)
+    function parseUnstructuredTextToItems(rawText) {
+      const lines = String(rawText || '')
+        .replace(/\r/g, '\n')
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      // 1. Coba parsing sebagai tabel berpemisah tab / pipe / titik-koma / 2+ spasi
+      const splitTableLine = (ln) => {
+        if (ln.includes('\t')) return ln.split('\t').map((c) => c.trim());
+        if (ln.includes('|')) return ln.split('|').map((c) => c.trim()).filter((_, idx, arr) => !(idx === 0 && arr[0] === ''));
+        if ((ln.match(/;/g) || []).length >= 2) return ln.split(';').map((c) => c.trim());
+        return ln.split(/\s{2,}/).map((c) => c.trim());
+      };
+      const tableMatrix = lines.map(splitTableLine).filter((r) => r.length >= 2);
+      if (tableMatrix.length >= 2) {
+        const tblRes = parseMatrixToItems(tableMatrix, new Map(), '');
+        if (tblRes.parsedItems.length > 0) return tblRes.parsedItems;
+      }
+
+      // 2. Ekstraksi berbasis pola (Regex Claim No., VIN, SAP No., Model, Date, Nama Part)
+      const claimRe = /\b(?:AP|CL|WC)[A-Z0-9]{6,}(?:[_-]\d{1,3})?\b/gi;
+      const vinRe = /\b[A-HJ-NPR-Z0-9]{17}\b/g;
+      const sapRe = /\b\d{7,10}(?:[-_]\d{2,3})\b/g;
+      const sapLooseRe = /\b\d{8,10}\b/g;
+      const dateRe = /\b(20\d{2}[.\-\/]\d{1,2}[.\-\/]\d{1,2}|\d{1,2}[.\-\/]\d{1,2}[.\-\/]20\d{2})\b/;
+      const modelRe = /\b(D9\s*EV(?:\s*20\d{2}(?:-RIGHT|-LEFT)?)?|ATTO\s*[1234]|SEALION\s*\d|SEAL\s*U?|DOLPHIN|M6(?:\s*EV)?|HAN\s*EV?|TANG\s*EV?|B5|B8|Z9\s*GT)\b/i;
+
+      const fullUpper = lines.join('\n').toUpperCase();
+      const globalClaims = Array.from(new Set(fullUpper.match(claimRe) || []));
+      const globalVins = Array.from(new Set(fullUpper.match(vinRe) || []));
+      const globalModelMatch = lines.join(' ').match(modelRe);
+      const sharedModel = globalModelMatch ? globalModelMatch[1].trim() : '';
+      const sharedClaim = globalClaims.length === 1 ? globalClaims[0] : '';
+      const sharedVin = globalVins.length === 1 ? globalVins[0] : '';
+
+      // Cek juga pola Key: Value (misal "No. Claim: XXX", "VIN: YYY", "SAP No: ZZZ")
+      let kvClaim = '', kvVin = '', kvSap = '', kvPart = '', kvModel = '', kvDate = '';
+      for (const ln of lines) {
+        let m;
+        if (!kvClaim && (m = ln.match(/(?:dms\s*claim|no\.?\s*claim|claim\s*no\.?|no\.?\s*klaim)\s*[:=\-]\s*([A-Za-z0-9_-]{5,})/i))) kvClaim = m[1].trim();
+        if (!kvVin && (m = ln.match(/(?:vin|no\.?\s*rangka|chassis)\s*[:=\-]\s*([A-Za-z0-9]{10,20})/i))) kvVin = m[1].trim().toUpperCase();
+        if (!kvSap && (m = ln.match(/(?:sap\s*no\.?|no\.?\s*part|part\s*no\.?|material)\s*[:=\-]\s*([A-Za-z0-9_-]{5,})/i))) kvSap = m[1].trim();
+        if (!kvPart && (m = ln.match(/(?:spare\s*part|part\s*name|nama\s*part|description)\s*[:=\-]\s*(.{3,})/i))) kvPart = m[1].trim();
+        if (!kvModel && (m = ln.match(/(?:vehicle\s*model|type\s*car|tipe\s*mobil|model)\s*[:=\-]\s*(.{2,30})/i))) kvModel = m[1].trim();
+        if (!kvDate && (m = ln.match(dateRe))) kvDate = m[1].replace(/[\/\-]/g, '.');
+      }
+
+      const extracted = [];
+      let activeVin = kvVin || sharedVin;
+      let activeClaim = kvClaim || sharedClaim;
+      let activeModel = kvModel || sharedModel;
+
+      for (const ln of lines) {
+        const up = ln.toUpperCase();
+        const claimsInLine = up.match(claimRe) || [];
+        const vinsInLine = up.match(vinRe) || [];
+        let sapsInLine = up.match(sapRe) || [];
+        if (sapsInLine.length === 0) {
+          // Hanya ambil angka 8-10 digit yang bukan bagian dari VIN atau Claim
+          const loose = up.match(sapLooseRe) || [];
+          sapsInLine = loose.filter((d) => !claimsInLine.some((c) => c.includes(d)) && !vinsInLine.some((v) => v.includes(d)));
+        }
+        const mMatch = ln.match(modelRe);
+        if (mMatch) activeModel = mMatch[1].trim();
+        if (vinsInLine.length === 1 && claimsInLine.length === 0 && sapsInLine.length === 0) {
+          activeVin = vinsInLine[0];
+          continue;
+        }
+        if (claimsInLine.length === 1 && vinsInLine.length === 0 && sapsInLine.length === 0 && ln.length < 38) {
+          activeClaim = claimsInLine[0];
+          continue;
         }
 
-        const parsedItems = [];
-        let totalExtractedPhotos = 0;
+        if (claimsInLine.length > 0 || sapsInLine.length > 0 || vinsInLine.length > 0) {
+          const dMatch = ln.match(dateRe);
+          // Bersihkan kode-kode dari baris untuk menebak Nama Part
+          let desc = ln
+            .replace(claimRe, ' ')
+            .replace(vinRe, ' ')
+            .replace(sapRe, ' ')
+            .replace(dateRe, ' ')
+            .replace(modelRe, ' ')
+            .replace(/\b(?:INDONESIA|DENZA|BYD|YES|NO|PCS|QTY)\b/gi, ' ')
+            .replace(/[|:;]+/g, ' ')
+            .replace(/^\s*\d{1,3}[\.\)\-\s]+/, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+          if (desc.length < 3) desc = '';
 
-        for (let r = headerRowIdx + 1; r < rows.length; r++) {
-          const row = rows[r];
-          if (!row || row.every((c) => String(c || '').trim() === '')) continue;
+          const rowClaim = claimsInLine[0] || activeClaim;
+          const rowVin = vinsInLine[0] || activeVin;
+          const rowSap = sapsInLine[0] || '';
+          if (claimsInLine[0]) activeClaim = claimsInLine[0];
+          if (vinsInLine[0]) activeVin = vinsInLine[0];
 
-          // Skip baris contoh ("For example" / "Fill in by BYD")
-          const firstCell = String(row[0] || '').trim().toLowerCase();
-          const needCell = colMap.needDestroy >= 0 ? String(row[colMap.needDestroy] || '').trim().toLowerCase() : '';
-          if (firstCell === 'for example' || needCell.includes('fill in by byd')) continue;
-
-          const dmsClaimNo = colMap.dmsClaimNo >= 0 ? String(row[colMap.dmsClaimNo] || '').trim() : '';
-          const sapNo = colMap.sapNo >= 0 ? String(row[colMap.sapNo] || '').trim() : '';
-          const partName = colMap.partName >= 0 ? String(row[colMap.partName] || '').trim() : '';
-          if (!dmsClaimNo && !sapNo && !partName) continue;
-
-          const photos = {
-            before: colMap.photoBefore >= 0 ? (imageMap.get(`${r}_${colMap.photoBefore}`) || []) : [],
-            after:  colMap.photoAfter >= 0  ? (imageMap.get(`${r}_${colMap.photoAfter}`)  || []) : [],
-            label:  colMap.photoLabel >= 0  ? (imageMap.get(`${r}_${colMap.photoLabel}`)  || []) : []
-          };
-          totalExtractedPhotos += photos.before.length + photos.after.length + photos.label.length;
-
-          const rawReport = colMap.claimReport >= 0 ? String(row[colMap.claimReport] || '').trim() : '';
-          const cleanReport = rawReport.toLowerCase().includes('if claim report is not submitted') ? '' : rawReport;
-
-          parsedItems.push({
+          extracted.push({
             id: uid(),
-            order: parsedItems.length,
-            market: colMap.market >= 0 ? String(row[colMap.market] || '').trim() : '',
-            branch: colMap.branch >= 0 ? String(row[colMap.branch] || '').trim() : '',
-            dealer: colMap.dealer >= 0 ? String(row[colMap.dealer] || '').trim() : '',
-            sapNo,
-            partName,
-            vehicleModel: colMap.vehicleModel >= 0 ? String(row[colMap.vehicleModel] || '').trim() : '',
-            vin: colMap.vin >= 0 ? String(row[colMap.vin] || '').trim() : '',
-            qty: colMap.qty >= 0 ? (parseInt(row[colMap.qty], 10) || 1) : 1,
-            needDestroy: colMap.needDestroy >= 0 ? (String(row[colMap.needDestroy] || '').trim() || 'YES') : 'YES',
-            destroyed: colMap.destroyed >= 0 ? (String(row[colMap.destroyed] || '').trim() || (photos.after.length ? 'YES' : '')) : '',
-            destroyedTime: colMap.destroyedTime >= 0 ? formatExcelDate(row[colMap.destroyedTime]) : '',
-            dmsClaimNo,
-            claimReport: cleanReport,
-            photos
+            order: extracted.length,
+            market: settings.market || '',
+            branch: settings.branch || '',
+            dealer: settings.dealer || '',
+            sapNo: rowSap,
+            partName: desc || kvPart || '',
+            vehicleModel: mMatch ? mMatch[1].trim() : activeModel,
+            vin: rowVin,
+            qty: 1,
+            needDestroy: 'YES',
+            destroyed: '',
+            destroyedTime: dMatch ? dMatch[1].replace(/[\/\-]/g, '.') : kvDate,
+            dmsClaimNo: rowClaim,
+            claimReport: '',
+            photos: { before: [], after: [], label: [] }
           });
         }
+      }
 
-        if (parsedItems.length === 0) {
-          showToast('Tidak ada baris data valid di file tersebut', 'warning');
+      // Jika baris-baris belum menghasilkan item, namun ada key-value atau minimal 1 kode global
+      if (extracted.length === 0 && (kvClaim || kvVin || kvSap || kvPart || globalClaims.length || globalVins.length)) {
+        extracted.push({
+          id: uid(),
+          order: 0,
+          market: settings.market || '',
+          branch: settings.branch || '',
+          dealer: settings.dealer || '',
+          sapNo: kvSap || '',
+          partName: kvPart || '',
+          vehicleModel: activeModel,
+          vin: kvVin || globalVins[0] || '',
+          qty: 1,
+          needDestroy: 'YES',
+          destroyed: '',
+          destroyedTime: kvDate,
+          dmsClaimNo: kvClaim || globalClaims[0] || '',
+          claimReport: '',
+          photos: { before: [], after: [], label: [] }
+        });
+      }
+
+      // Gabungkan item yang duplikat persis jika Claim+SAP+VIN sama
+      const deduped = [];
+      const seen = new Set();
+      for (const it of extracted) {
+        const key = `${it.dmsClaimNo}|${it.sapNo}|${it.vin}|${it.partName}`.toUpperCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          deduped.push(it);
+        }
+      }
+      return deduped;
+    }
+
+    async function parsePdfFileToItems(file) {
+      showLoading('Memuat pembaca PDF...');
+      const pdfjsLib = await loadPdfJsLib();
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+      const totalPages = Math.min(pdf.numPages, 50);
+
+      let allLines = [];
+      let allTableRows = [];
+
+      for (let p = 1; p <= totalPages; p++) {
+        showLoading(`Membaca PDF halaman ${p} / ${totalPages}...`);
+        const page = await pdf.getPage(p);
+        const textContent = await page.getTextContent();
+        const itemsTxt = (textContent.items || []).filter((t) => String(t.str || '').trim() !== '');
+
+        if (itemsTxt.length >= 3) {
+          // Kelompokkan teks berdasarkan koordinat Y (baris visual tabel)
+          const rowBuckets = [];
+          for (const t of itemsTxt) {
+            const y = Math.round(t.transform[5]);
+            const x = t.transform[4];
+            let bucket = rowBuckets.find((b) => Math.abs(b.y - y) <= 4);
+            if (!bucket) {
+              bucket = { y, cells: [] };
+              rowBuckets.push(bucket);
+            }
+            bucket.cells.push({ x, str: String(t.str).trim() });
+          }
+          rowBuckets.sort((a, b) => b.y - a.y);
+
+          for (const b of rowBuckets) {
+            b.cells.sort((a, c) => a.x - c.x);
+            // Gabungkan teks yang jarak X-nya rapat menjadi satu sel kolom
+            const mergedCells = [];
+            for (const c of b.cells) {
+              if (mergedCells.length === 0) {
+                mergedCells.push({ x: c.x, str: c.str });
+              } else {
+                const prev = mergedCells[mergedCells.length - 1];
+                if (c.x - prev.x < 18) {
+                  prev.str += ' ' + c.str;
+                } else {
+                  mergedCells.push({ x: c.x, str: c.str });
+                }
+              }
+            }
+            allTableRows.push(mergedCells.map((c) => c.str));
+            allLines.push(mergedCells.map((c) => c.str).join('  '));
+          }
+        } else {
+          // Halaman berupa gambar hasil scan -> render ke canvas & jalankan OCR
+          showLoading(`PDF halaman ${p}/${totalPages} berupa scan — menjalankan OCR...`);
+          const viewport = page.getViewport({ scale: 2.0 });
+          const canvas = document.createElement('canvas');
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvasContext: ctx, viewport }).promise;
+          const ocrTxt = await runOcrOnCanvas(canvas, `OCR PDF hal ${p}/${totalPages}...`);
+          if (ocrTxt) allLines.push(ocrTxt);
+        }
+      }
+
+      const rawText = allLines.join('\n');
+      let parsedItems = [];
+      if (allTableRows.length >= 2) {
+        const res = parseMatrixToItems(allTableRows, new Map(), 'Dokumen PDF (Tabel)');
+        parsedItems = res.parsedItems;
+      }
+      if (parsedItems.length === 0) {
+        parsedItems = parseUnstructuredTextToItems(rawText);
+      }
+      return {
+        parsedItems,
+        formatLabel: `Dokumen PDF (${totalPages} hal)`,
+        totalExtractedPhotos: 0,
+        rawText,
+        editablePreview: true
+      };
+    }
+
+    async function parseImageFilesToItems(fileList) {
+      const files = Array.from(fileList);
+      let allItems = [];
+      let allRawTexts = [];
+
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        showLoading(`Membaca foto ${i + 1}/${files.length}...`);
+        const { img } = await loadFileAsImage(f);
+        const barcodes = await detectBarcodesInImage(img);
+        const cleanCanvas = createGrayscaleCanvas(img, 2000, 1.15, 0);
+        let txt = await runOcrOnCanvas(cleanCanvas, `OCR foto ${i + 1}/${files.length}...`);
+
+        let combined = [ ...barcodes, txt ].join('\n').trim();
+        let found = parseUnstructuredTextToItems(combined);
+
+        if (found.length === 0) {
+          showLoading(`Mempertajam foto ${i + 1}/${files.length}...`);
+          const binCanvas = createAdaptiveBinaryCanvas(cleanCanvas);
+          const txt2 = await runOcrOnCanvas(binCanvas, `OCR ulang foto ${i + 1}/${files.length}...`);
+          combined = [ ...barcodes, txt, txt2 ].join('\n').trim();
+          found = parseUnstructuredTextToItems(combined);
+        }
+
+        if (combined) allRawTexts.push(`--- ${f.name} ---\n${combined}`);
+        allItems.push(...found);
+      }
+
+      if (allItems.length === 0) {
+        // Buat 1 baris kosong agar user tetap bisa mengisi cepat dari teks mentah hasil OCR
+        allItems.push({
+          id: uid(),
+          order: 0,
+          market: settings.market || '',
+          branch: settings.branch || '',
+          dealer: settings.dealer || '',
+          sapNo: '',
+          partName: '',
+          vehicleModel: '',
+          vin: '',
+          qty: 1,
+          needDestroy: 'YES',
+          destroyed: '',
+          destroyedTime: '',
+          dmsClaimNo: '',
+          claimReport: '',
+          photos: { before: [], after: [], label: [] }
+        });
+      }
+
+      return {
+        parsedItems: allItems,
+        formatLabel: `Foto / OCR (${files.length} gambar)`,
+        totalExtractedPhotos: 0,
+        rawText: allRawTexts.join('\n\n'),
+        editablePreview: true
+      };
+    }
+
+    function renderPendingImportPreview() {
+      const sec = document.getElementById('impPreviewSection');
+      const listEl = document.getElementById('impPreviewList');
+      if (!pendingImport || !pendingImport.editablePreview) {
+        sec.classList.add('hidden');
+        listEl.innerHTML = '';
+        return;
+      }
+      sec.classList.remove('hidden');
+
+      const arr = pendingImport.parsedItems || [];
+      document.getElementById('impRowCount').textContent = `${arr.length} part`;
+      const claimCnt = arr.filter((x) => x.dmsClaimNo).length;
+      const vinCnt = arr.filter((x) => x.vin).length;
+      document.getElementById('impClaimVinCount').textContent = `${claimCnt} Claim • ${vinCnt} VIN`;
+
+      listEl.innerHTML = arr.map((it, idx) => `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold text-slate-600">Baris #${idx + 1}</span>
+            <button type="button" onclick="removePendingImportRow(${idx})" class="text-[10px] text-red-600 hover:underline font-semibold">Hapus</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <input type="text" value="${escapeHtml(it.dmsClaimNo)}" oninput="updatePendingImportField(${idx}, 'dmsClaimNo', this.value)" placeholder="No. Claim" class="px-2 py-1 text-[11px] bg-white border border-slate-200 rounded-lg font-mono" />
+            <input type="text" value="${escapeHtml(it.vin)}" oninput="updatePendingImportField(${idx}, 'vin', this.value)" placeholder="VIN / No. Rangka" class="px-2 py-1 text-[11px] bg-white border border-slate-200 rounded-lg font-mono" />
+            <input type="text" value="${escapeHtml(it.sapNo)}" oninput="updatePendingImportField(${idx}, 'sapNo', this.value)" placeholder="SAP No." class="px-2 py-1 text-[11px] bg-white border border-slate-200 rounded-lg font-mono" />
+            <input type="text" value="${escapeHtml(it.partName)}" oninput="updatePendingImportField(${idx}, 'partName', this.value)" placeholder="Nama Spare Part" class="px-2 py-1 text-[11px] bg-white border border-slate-200 rounded-lg" />
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updatePendingImportField(idx, field, val) {
+      if (!pendingImport?.parsedItems?.[idx]) return;
+      pendingImport.parsedItems[idx][field] = val.trim();
+      const arr = pendingImport.parsedItems;
+      document.getElementById('impClaimVinCount').textContent = `${arr.filter((x) => x.dmsClaimNo).length} Claim • ${arr.filter((x) => x.vin).length} VIN`;
+    }
+
+    function removePendingImportRow(idx) {
+      if (!pendingImport?.parsedItems) return;
+      pendingImport.parsedItems.splice(idx, 1);
+      renderPendingImportPreview();
+    }
+
+    function addBlankPendingImportRow() {
+      if (!pendingImport) return;
+      pendingImport.parsedItems.push({
+        id: uid(),
+        order: pendingImport.parsedItems.length,
+        market: settings.market || '',
+        branch: settings.branch || '',
+        dealer: settings.dealer || '',
+        sapNo: '', partName: '', vehicleModel: '', vin: '', qty: 1,
+        needDestroy: 'YES', destroyed: '', destroyedTime: '',
+        dmsClaimNo: '', claimReport: '',
+        photos: { before: [], after: [], label: [] }
+      });
+      renderPendingImportPreview();
+    }
+
+    async function handleImportFile(inputEl) {
+      const files = inputEl.files;
+      if (!files || files.length === 0) return;
+      const fileArr = Array.from(files);
+      inputEl.value = '';
+
+      const firstFile = fileArr[0];
+      const ext = (firstFile.name.split('.').pop() || '').toLowerCase();
+      const isImageBatch = fileArr.every((f) => (f.type || '').startsWith('image/') || ['jpg', 'jpeg', 'png', 'webp', 'bmp', 'gif', 'heic'].includes((f.name.split('.').pop() || '').toLowerCase()));
+
+      showLoading('Membaca data import...');
+      try {
+        let parsedItems = [];
+        let formatLabel = '';
+        let totalExtractedPhotos = 0;
+        let rawText = '';
+        let editablePreview = false;
+
+        if (isImageBatch) {
+          const res = await parseImageFilesToItems(fileArr);
+          ({ parsedItems, formatLabel, totalExtractedPhotos, rawText, editablePreview } = res);
+        } else if (ext === 'pdf' || firstFile.type === 'application/pdf') {
+          const res = await parsePdfFileToItems(firstFile);
+          ({ parsedItems, formatLabel, totalExtractedPhotos, rawText, editablePreview } = res);
+        } else if (ext === 'json' || firstFile.type === 'application/json') {
+          const jsonData = JSON.parse(await firstFile.text());
+          const rawArr = Array.isArray(jsonData) ? jsonData : (Array.isArray(jsonData.items) ? jsonData.items : []);
+          parsedItems = rawArr.map((it, idx) => ({
+            id: it.id || uid(),
+            order: idx,
+            market: it.market || '',
+            branch: it.branch || '',
+            dealer: it.dealer || '',
+            sapNo: it.sapNo || it.partNo || it.sap || '',
+            partName: it.partName || it.sparePartName || it.name || '',
+            vehicleModel: it.vehicleModel || it.model || it.typeCar || '',
+            vin: it.vin || it.chassis || '',
+            qty: Number(it.qty || it.number) || 1,
+            needDestroy: it.needDestroy ?? 'YES',
+            destroyed: it.destroyed || '',
+            destroyedTime: it.destroyedTime || '',
+            dmsClaimNo: it.dmsClaimNo || it.claimNo || it.noClaim || '',
+            claimReport: it.claimReport || it.remark || '',
+            photos: it.photos && typeof it.photos === 'object' ? it.photos : { before: [], after: [], label: [] }
+          }));
+          totalExtractedPhotos = parsedItems.reduce((a, x) => a + (x.photos?.before?.length || 0) + (x.photos?.after?.length || 0) + (x.photos?.label?.length || 0), 0);
+          formatLabel = 'File JSON';
+        } else if (ext === 'txt' || ext === 'tsv') {
+          rawText = await firstFile.text();
+          parsedItems = parseUnstructuredTextToItems(rawText);
+          formatLabel = `File Teks (.${ext})`;
+          editablePreview = true;
+        } else {
+          // Excel (.xlsx, .xls, .xlsm, .ods) & CSV
+          const buf = await firstFile.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array' });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', range: 0 });
+          let imageMap = new Map();
+          if (ext === 'xlsx' || ext === 'xlsm') {
+            imageMap = await extractEmbeddedImagesFromXlsx(buf);
+          }
+          const res = parseMatrixToItems(rows, imageMap, '');
+          ({ parsedItems, formatLabel, totalExtractedPhotos } = res);
+        }
+
+        if (!parsedItems || parsedItems.length === 0) {
+          showToast('Tidak ada data part valid yang ditemukan di file tersebut', 'warning');
           hideLoading();
           return;
         }
 
+        const displayFileName = fileArr.length > 1 ? `${fileArr.length} file (${firstFile.name}, ...)` : firstFile.name;
         const uniqueModels = Array.from(new Set(parsedItems.map((x) => x.vehicleModel).filter(Boolean)));
-        pendingImport = { fileName: file.name, formatLabel, parsedItems, totalExtractedPhotos, uniqueModels };
+        pendingImport = { fileName: displayFileName, formatLabel, parsedItems, totalExtractedPhotos, uniqueModels, editablePreview };
 
-        document.getElementById('impFileName').textContent = file.name;
+        document.getElementById('impFileName').textContent = displayFileName;
         document.getElementById('impFormat').textContent = formatLabel;
         const claimCnt = parsedItems.filter((x) => x.dmsClaimNo).length;
         const vinCnt = parsedItems.filter((x) => x.vin).length;
@@ -2551,11 +3358,22 @@
         document.getElementById('impClaimVinCount').textContent = `${claimCnt} Claim • ${vinCnt} VIN`;
         document.getElementById('impPhotoCount').textContent = `${totalExtractedPhotos} foto`;
         document.getElementById('impModels').textContent = uniqueModels.length ? uniqueModels.join(', ') : '(Belum ada)';
+
+        const rawDet = document.getElementById('impRawDetails');
+        const rawEl = document.getElementById('impRawText');
+        if (rawText) {
+          rawEl.textContent = rawText.slice(0, 2500);
+          rawDet.classList.remove('hidden');
+        } else {
+          rawDet.classList.add('hidden');
+        }
+        renderPendingImportPreview();
+
         document.getElementById('importModal').classList.remove('hidden');
         lucide.createIcons();
       } catch (err) {
         console.error(err);
-        showToast('Gagal membaca file Excel/CSV', 'error');
+        showToast(err.message || 'Gagal membaca file import', 'error');
       } finally {
         hideLoading();
       }

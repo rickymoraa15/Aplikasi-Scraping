@@ -1,5 +1,5 @@
 {
-  "version": "1.05",
-  "notes": "Perbaikan bug syntax script pada fitur Search Foto (v1.04) agar seluruh fungsi normal kembali",
+  "version": "1.06",
+  "notes": "Search Foto Fuzzy Multi-Pass (tampil semua baris sama) + Import Universal (PDF, Foto, Excel, CSV, TXT, JSON)",
   "updatedAt": "2026-12-18"
 }
