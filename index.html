@@ -526,17 +526,41 @@
           </p>
         </div>
 
-        <!-- OPSI 3: IPHONE / IPAD (iOS SAFARI) -->
-        <div id="dlIosCard" class="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
-          <div class="font-bold text-slate-900 flex items-center gap-1.5">
-            <i data-lucide="apple" class="w-4 h-4 text-slate-800"></i>
-            <span>iPhone / iPad (iOS via Safari)</span>
+        <!-- OPSI 3: IPHONE / IPAD (iOS DOWNLOAD PROFIL + CHROME / SAFARI) -->
+        <div id="dlIosCard" class="rounded-xl border border-slate-200 bg-white p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-900 flex items-center gap-1.5">
+              <i data-lucide="smartphone" class="w-4 h-4 text-slate-800"></i>
+              <span>iPhone / iPad (iOS App)</span>
+            </span>
+            <span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">Safari & Chrome iOS</span>
           </div>
-          <ol class="list-decimal pl-4 space-y-1.5 text-slate-700 leading-relaxed">
-            <li>Buka link aplikasi ini wajib menggunakan <b>Safari</b> (bukan browser WhatsApp).</li>
-            <li>Ketuk tombol <b>Share</b> (ikon kotak dengan panah ke atas) di bagian bawah Safari.</li>
-            <li>Pilih <b>Add to Home Screen</b> (Tambah ke Layar Utama) → ketuk <b>Add</b>.</li>
-          </ol>
+
+          <!-- Cara 1: Add to Home Screen via Safari / Chrome iOS -->
+          <div class="bg-slate-50 border border-slate-200/80 rounded-lg p-2.5 space-y-1">
+            <div class="font-semibold text-slate-800">Cara 1 — Langsung dari Chrome iOS / Safari (Rekomendasi):</div>
+            <ol class="list-decimal pl-4 space-y-1 text-slate-600 leading-relaxed">
+              <li>Buka link ini di <b>Safari</b> atau <b>Google Chrome iOS</b> (iOS 16.4+).</li>
+              <li>Ketuk ikon <b>Share</b> (kotak dengan panah ke atas).</li>
+              <li>Pilih <b>Add to Home Screen</b> (Tambah ke Layar Utama) → ketuk <b>Add</b>.</li>
+            </ol>
+          </div>
+
+          <!-- Cara 2: Download Profil Aplikasi iOS (.mobileconfig Web Clip) -->
+          <div class="space-y-1.5">
+            <button type="button" onclick="downloadIosProfile()" class="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-700 text-white font-semibold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Download Profil Aplikasi iOS (.mobileconfig)</span>
+            </button>
+            <div id="iosProfileHint" class="hidden bg-blue-50 border border-blue-200 rounded-lg p-2.5 text-[11px] text-blue-900 space-y-1">
+              <div class="font-bold">Langkah Pasang Profil di iPhone:</div>
+              <ol class="list-decimal pl-4 space-y-0.5">
+                <li>Saat muncul pop-up <b>Allow / Izinkan</b> di Safari, ketuk <b>Allow</b>.</li>
+                <li>Buka <b>Settings (Pengaturan)</b> → ketuk <b>Profile Downloaded</b> (Profil Diunduh).</li>
+                <li>Ketuk <b>Install</b> di pojok kanan atas → masukkan passcode iPhone → selesai!</li>
+              </ol>
+            </div>
+          </div>
         </div>
 
         <!-- SALIN LINK WEB (Otomatis ikut domain baru!) -->
@@ -828,6 +852,86 @@
       } catch (_) {
         prompt('Salin link aplikasi ini:', url);
       }
+    }
+
+    const IOS_APP_ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAE2UlEQVR4nO3dwWrUUBSH8VSLXVZBqCjFVTdC+w6i+Ap1IYLgQyhCFwXBhxAK4sK+gii+g0I3LkVQEKxLRdHFlKHM+E8zybnnnpP5fiuhmUxovt7cZJJxZX3jRgP8z7naG4C4iAMScUAiDkjEAYk4IBEHJOKARByQiAMScUAiDkjEAYk4IBEHJOKARByQiAMScUAiDkjEAYk4IBEHJOKARByQiAMScUAiDkjEAYk4IBEHJOKARByQiAMScUAiDkjEAYk4IBEHJOKAtFp7Azx8e/WrxGov371QYrVxjH/kKFRG0TUHMfI4Su+/cfcx8jgwRII5x9dP79cOFt7Oi3uuX/h/vH+06Et+Pvi9sblTYmOshI7jJIvFy0hh7WD1eD90InEPK8f7Rz0GjHTWDlZ7jDo+gsYx/Pc1WUPps83J+q22NpqIcVj9pkr3YVXGRMA+VqL9T039pp8tis5MbfdotPlHuJHDfJ5R7i/SfM3R5lixRg7zYSOdUINHrJFjyctogv0GYsWBUIgDEnFAIg5IxAGJOCARByTigEQckIgDEnFAIg5IxAEp3Ef2tTehPj6yRwLEAYk4IBEHJOKARByQiANSoHuda7n1rO07Nt4+Onlg7sq7py2Lfbn5ZPKPPy/XWxY7f+/HgltX07KPHO1lTBdoL2O6QHsZXRYIZdnjQItMh5Xnh29M1vNw97bJekYvzchhVYbtqsYtTRzwRxyQ0sRhOFFgztFRpgkpO9VZpjg+fPzc41XbW9fMt2RJpDms9CtjyAuRJg74Iw5IaeLoPXVgztFbpgkpu9lZmpED/ogD0rLHMb2Xp32B6b08ymSBM+/lyXWzD0+8hcMTb0iAOCARByTigEQckDJdIS2E51aUZR85eG6lxbLHgRaZDis8t+IszcjBcyv+0sQBf8QBKU0cPLfiL9OElJ3qLFMcPLfiLM1hhedW/KWJA/4yHVbGoeVGr2g3wqWJY3vrWt45x9XH17ssFucGwYk0cTQxdvOiOmYRU6Y4ckmdxQRx2GvPYuXFrvrR3/uHBTanPx5NML7ZR80bWpqYF6QS4rA0X8ZCTcyrWwnXOcyYl2GyhkHvzshhYqYM851aZQhh5DBQuoxC6zwTcQzlUEbpNSvEMYhbGT7rn0EcZnz2nGcfxNFftI9CzHGF1Eb3P+jvd/bUjy693u/4Xj4nL4wcPZ0eNkzKOPOnp/kcXIjDT5d9370PBxxW+ug42+i3p2de1fFYUwIjx1BqhLcaA9R6HI4sxFGE7dGh1rGGOCAx51hYv/OUGTMziX5jQ+lzWkaOCubnmBVnnS2Iw5vqIGAfxOGqvYBofcSKY/SfVuQSKw6EEi4OBo84wsXR0EcYEeNoxtuH1aeyPoLG0QTu4/Qt8j2uQakCepRR+q6OuHE0TbOxuRM2kSHmO4g2ZkwkuHy+JH0EFHrkSKHWE4sO70scRdhe66x15ZQ4SrHaoxWvqcd6VjYv58eNuPs8E8+Zh9t7EQck4jDj8wftOUQRh6XSe875tJk4jJXbf/4XVIjDXom9WOVSG6eyBZmc31b8zjhGjoKG79e63ybIyOGE7yHF2fgGY4wBcw5IxAGJOCARByTigEQckIgDEnFAIg5IxAGJOCARByTigEQckIgDEnFAIg5IxAGJOCARByTigPQPZFtO5xL0RfcAAAAASUVORK5CYII=';
+
+    function escapeXmlText(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function downloadIosProfile() {
+      const appUrl = window.location.origin + '/';
+      const hostSlug = (window.location.hostname || 'claimpart').replace(/[^a-zA-Z0-9.-]/g, '');
+      const mobileconfig = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
+        '<plist version="1.0">',
+        '<dict>',
+        '  <key>PayloadContent</key>',
+        '  <array>',
+        '    <dict>',
+        '      <key>FullScreen</key>',
+        '      <true/>',
+        '      <key>Icon</key>',
+        '      <data>' + IOS_APP_ICON_B64 + '</data>',
+        '      <key>IgnoreManifestScope</key>',
+        '      <false/>',
+        '      <key>IsRemovable</key>',
+        '      <true/>',
+        '      <key>Label</key>',
+        '      <string>Claim Part</string>',
+        '      <key>PayloadDescription</key>',
+        '      <string>Ikon aplikasi layar penuh Claim Part Destruction</string>',
+        '      <key>PayloadDisplayName</key>',
+        '      <string>Claim Part Web Clip</string>',
+        '      <key>PayloadIdentifier</key>',
+        '      <string>com.claimpart.webclip.' + hostSlug + '</string>',
+        '      <key>PayloadType</key>',
+        '      <string>com.apple.webClip.managed</string>',
+        '      <key>PayloadUUID</key>',
+        '      <string>9A4B2E10-7C31-4E55-B901-8D2F104A6C11</string>',
+        '      <key>PayloadVersion</key>',
+        '      <integer>1</integer>',
+        '      <key>Precomposed</key>',
+        '      <true/>',
+        '      <key>URL</key>',
+        '      <string>' + escapeXmlText(appUrl) + '</string>',
+        '    </dict>',
+        '  </array>',
+        '  <key>PayloadDescription</key>',
+        '  <string>Pasang aplikasi Claim Part Destruction di layar utama iPhone/iPad.</string>',
+        '  <key>PayloadDisplayName</key>',
+        '  <string>Claim Part Destruction</string>',
+        '  <key>PayloadIdentifier</key>',
+        '  <string>com.claimpart.profile.' + hostSlug + '</string>',
+        '  <key>PayloadOrganization</key>',
+        '  <string>Claim Part Destruction</string>',
+        '  <key>PayloadRemovalDisallowed</key>',
+        '  <false/>',
+        '  <key>PayloadType</key>',
+        '  <string>Configuration</string>',
+        '  <key>PayloadUUID</key>',
+        '  <string>3F8E91A2-5D44-4B19-A720-6C9E015D3B22</string>',
+        '  <key>PayloadVersion</key>',
+        '  <integer>1</integer>',
+        '</dict>',
+        '</plist>'
+      ].join('\n');
+
+      const blob = new Blob([mobileconfig], { type: 'application/x-apple-aspen-config' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Claim-Part-iOS.mobileconfig';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+      const hint = document.getElementById('iosProfileHint');
+      if (hint) hint.classList.remove('hidden');
+      showToast('Profil iOS diunduh! Buka Pengaturan → Profil Diunduh.', 'success');
     }
 
     // =========================================================
