@@ -71,10 +71,10 @@
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
-        <!-- Tombol Install PWA (muncul otomatis di Android/iOS jika belum terpasang) -->
-        <button id="btnInstallApp" onclick="handleInstallClick()" class="hidden items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition">
-          <i data-lucide="download" class="w-3.5 h-3.5"></i>
-          <span>Install</span>
+        <!-- Tombol Download / Install Aplikasi (Selalu tampil di browser, otomatis sembunyi saat sudah jadi App) -->
+        <button id="btnDownloadApp" onclick="openDownloadAppModal()" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 text-xs font-bold shadow-sm transition">
+          <i data-lucide="download" class="w-3.5 h-3.5 shrink-0"></i>
+          <span>Download App</span>
         </button>
 
         <button onclick="openSettingsModal()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition" title="Pengaturan">
@@ -379,6 +379,11 @@
           </p>
         </div>
 
+        <button onclick="closeSettingsModal(); openDownloadAppModal();" class="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="smartphone" class="w-4 h-4"></i>
+          <span>Download / Install Aplikasi HP</span>
+        </button>
+
         <!-- Default Identitas (Kosong sampai user isi atau otomatis dari file import) -->
         <div class="space-y-2.5">
           <div class="font-bold text-slate-800">Default Input Manual (Otomatis ikuti data import)</div>
@@ -458,22 +463,91 @@
     </div>
   </div>
 
-  <!-- MODAL: PANDUAN INSTALL IPHONE (iOS) -->
-  <div id="iosInstallModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-5 space-y-3 text-xs">
-      <div class="flex items-center justify-between">
-        <h3 class="text-sm font-bold text-slate-900">Install di iPhone / iPad</h3>
-        <button onclick="document.getElementById('iosInstallModal').classList.add('hidden')" class="p-1 text-slate-400 hover:text-slate-700">
+  <!-- MODAL: DOWNLOAD & INSTALL APLIKASI (ANDROID, APK, & iOS) -->
+  <div id="downloadAppModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-lg bg-amber-500 flex items-center justify-center text-slate-950">
+            <i data-lucide="smartphone" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 leading-tight">Download Aplikasi</h3>
+            <p id="dlDeviceBadge" class="text-[11px] text-slate-500">Android • iPhone (iOS) • Desktop</p>
+          </div>
+        </div>
+        <button onclick="closeDownloadAppModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <p class="text-slate-600">Agar aplikasi tampil layar penuh dan data tidak terhapus otomatis oleh Safari:</p>
-      <ol class="list-decimal pl-4 space-y-2 text-slate-800">
-        <li>Ketuk tombol <b>Share</b> (ikon kotak dengan panah ke atas) di bagian bawah Safari.</li>
-        <li>Geser ke bawah lalu pilih <b>Add to Home Screen</b> (Tambah ke Layar Utama).</li>
-        <li>Ketuk <b>Add</b> — aplikasi langsung muncul seperti aplikasi asli di layar utama.</li>
-      </ol>
-      <button onclick="document.getElementById('iosInstallModal').classList.add('hidden')" class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-semibold">Mengerti</button>
+
+      <div class="p-4 overflow-y-auto space-y-3 text-xs">
+        <!-- OPSI 1: INSTALL LANGSUNG (ANDROID / DESKTOP PWA) -->
+        <div id="dlAndroidCard" class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-900 flex items-center gap-1.5">
+              <i data-lucide="zap" class="w-4 h-4 text-amber-500"></i>
+              <span>Android & Laptop (Install Langsung)</span>
+            </span>
+            <span class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">Auto-Update</span>
+          </div>
+          <p class="text-slate-600 leading-relaxed">
+            Pasang langsung jadi aplikasi layar penuh tanpa file besar. Data 100% tersimpan privat di HP Anda.
+          </p>
+          <button id="btnTriggerNativeInstall" onclick="triggerNativeInstall()" class="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-700 text-white font-semibold flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Install Aplikasi Sekarang</span>
+          </button>
+          <div id="chromeManualHint" class="hidden bg-amber-50 border border-amber-200 rounded-lg p-2.5 text-[11px] text-amber-900 space-y-1">
+            <div class="font-bold">Cara Install via Google Chrome:</div>
+            <ol class="list-decimal pl-4 space-y-0.5">
+              <li>Pastikan dibuka di <b>Google Chrome</b> (bukan browser dalam WhatsApp).</li>
+              <li>Ketuk menu <b>titik tiga (⋮)</b> di pojok kanan atas Chrome.</li>
+              <li>Pilih <b>Install app</b> atau <b>Tambahkan ke layar utama</b> → <b>Instal</b>.</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- OPSI 2: DOWNLOAD FILE .APK ANDROID (Otomatis aktif jika file .apk ada di server) -->
+        <div id="dlApkCard" class="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-900 flex items-center gap-1.5">
+              <i data-lucide="package" class="w-4 h-4 text-emerald-600"></i>
+              <span>File Installer Android (.APK)</span>
+            </span>
+            <span id="apkStatusBadge" class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold">Memeriksa...</span>
+          </div>
+          <a id="btnDirectApk" href="/claim-part.apk" download class="hidden w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-semibold items-center justify-center gap-1.5 transition">
+            <i data-lucide="download-cloud" class="w-4 h-4"></i>
+            <span>Download File .APK Android</span>
+          </a>
+          <p id="apkMissingNote" class="hidden text-[11px] text-slate-500 leading-relaxed">
+            Gunakan tombol <b>Install Aplikasi Sekarang</b> di atas (lebih ringan & auto-update). Jika admin mengunggah file <code>claim-part.apk</code> ke GitHub, tombol unduh APK otomatis aktif di sini.
+          </p>
+        </div>
+
+        <!-- OPSI 3: IPHONE / IPAD (iOS SAFARI) -->
+        <div id="dlIosCard" class="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
+          <div class="font-bold text-slate-900 flex items-center gap-1.5">
+            <i data-lucide="apple" class="w-4 h-4 text-slate-800"></i>
+            <span>iPhone / iPad (iOS via Safari)</span>
+          </div>
+          <ol class="list-decimal pl-4 space-y-1.5 text-slate-700 leading-relaxed">
+            <li>Buka link aplikasi ini wajib menggunakan <b>Safari</b> (bukan browser WhatsApp).</li>
+            <li>Ketuk tombol <b>Share</b> (ikon kotak dengan panah ke atas) di bagian bawah Safari.</li>
+            <li>Pilih <b>Add to Home Screen</b> (Tambah ke Layar Utama) → ketuk <b>Add</b>.</li>
+          </ol>
+        </div>
+
+        <!-- SALIN LINK WEB (Otomatis ikut domain baru!) -->
+        <div class="pt-1 flex items-center gap-2">
+          <button onclick="copyAppLink()" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold flex items-center justify-center gap-1.5">
+            <i data-lucide="link" class="w-3.5 h-3.5"></i>
+            <span>Salin Link Aplikasi</span>
+          </button>
+          <button onclick="closeDownloadAppModal()" class="py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold">Tutup</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -642,39 +716,117 @@
       }
       document.getElementById('setPersistStatus').textContent = persistText;
 
-      // Detect Android Install Prompt
+      // Sembunyikan tombol Download App hanya jika sudah berjalan sebagai Aplikasi terpasang (standalone)
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const dlBtn = document.getElementById('btnDownloadApp');
+      if (isStandalone && dlBtn) {
+        dlBtn.classList.add('hidden');
+        dlBtn.classList.remove('inline-flex');
+      }
+
+      // Tangkap event install native Chrome/Android/Edge
       window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         deferredInstallPrompt = e;
-        const btn = document.getElementById('btnInstallApp');
-        btn.classList.remove('hidden');
-        btn.classList.add('flex');
       });
 
       window.addEventListener('appinstalled', () => {
         deferredInstallPrompt = null;
-        document.getElementById('btnInstallApp').classList.add('hidden');
+        if (dlBtn) {
+          dlBtn.classList.add('hidden');
+          dlBtn.classList.remove('inline-flex');
+        }
+        closeDownloadAppModal();
         showToast('Aplikasi berhasil terpasang di perangkat!', 'success');
       });
+    }
 
-      // Detect iOS Safari (not yet standalone)
-      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-      if (isIOS && !isStandalone) {
-        const btn = document.getElementById('btnInstallApp');
+    let detectedApkUrl = null;
+    async function checkApkAvailability() {
+      const badge = document.getElementById('apkStatusBadge');
+      const btn = document.getElementById('btnDirectApk');
+      const note = document.getElementById('apkMissingNote');
+      if (!badge || !btn || !note) return;
+
+      const candidates = ['/claim-part.apk', '/app-release-signed.apk'];
+      detectedApkUrl = null;
+      for (const url of candidates) {
+        try {
+          const res = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+          const ct = (res.headers.get('content-type') || '').toLowerCase();
+          if (res.ok && !ct.includes('text/html')) {
+            detectedApkUrl = url;
+            break;
+          }
+        } catch (_) {}
+      }
+
+      if (detectedApkUrl) {
+        badge.textContent = 'Siap Diunduh';
+        badge.className = 'px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold';
+        btn.href = detectedApkUrl;
         btn.classList.remove('hidden');
         btn.classList.add('flex');
+        note.classList.add('hidden');
+      } else {
+        badge.textContent = 'Opsional';
+        badge.className = 'px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold';
+        btn.classList.add('hidden');
+        btn.classList.remove('flex');
+        note.classList.remove('hidden');
       }
     }
 
-    async function handleInstallClick() {
+    function openDownloadAppModal() {
+      const ua = navigator.userAgent || '';
+      const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+      const isAndroid = /Android/i.test(ua);
+      const badge = document.getElementById('dlDeviceBadge');
+      const iosCard = document.getElementById('dlIosCard');
+      const androidCard = document.getElementById('dlAndroidCard');
+
+      if (isIOS) {
+        badge.textContent = 'Terdeteksi: iPhone / iPad (iOS)';
+        iosCard.classList.add('border-amber-400', 'bg-amber-50/40');
+        androidCard.classList.remove('border-amber-400');
+      } else if (isAndroid) {
+        badge.textContent = 'Terdeteksi: HP Android';
+        androidCard.classList.add('border-amber-400');
+        iosCard.classList.remove('border-amber-400', 'bg-amber-50/40');
+      } else {
+        badge.textContent = 'Terdeteksi: Laptop / Desktop';
+      }
+
+      document.getElementById('chromeManualHint').classList.add('hidden');
+      document.getElementById('downloadAppModal').classList.remove('hidden');
+      lucide.createIcons();
+      checkApkAvailability();
+    }
+
+    function closeDownloadAppModal() {
+      document.getElementById('downloadAppModal').classList.add('hidden');
+    }
+
+    async function triggerNativeInstall() {
       if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
-        await deferredInstallPrompt.userChoice;
-        deferredInstallPrompt = null;
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+        }
       } else {
-        document.getElementById('iosInstallModal').classList.remove('hidden');
-        lucide.createIcons();
+        document.getElementById('chromeManualHint').classList.remove('hidden');
+        showToast('Ikuti panduan 3 langkah Chrome di bawah tombol', 'info');
+      }
+    }
+
+    async function copyAppLink() {
+      const url = window.location.origin;
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast('Link aplikasi berhasil disalin!', 'success');
+      } catch (_) {
+        prompt('Salin link aplikasi ini:', url);
       }
     }
 
