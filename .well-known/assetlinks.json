@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.aplikasi_scraping.twa",
+        "sha256_cert_fingerprints": ["A6:8F:C7:2C:60:21:F9:5B:1A:24:9F:C8:27:0E:74:9A:31:14:6C:39:DD:E1:3C:04:E8:FD:F1:23:C1:5D:4C:2D"]
+      }
+    }]
