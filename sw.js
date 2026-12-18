@@ -1,4 +1,4 @@
-const CACHE_NAME = 'claim-part-pwa-v5';
+const CACHE_NAME = 'claim-part-pwa-v1.01';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -18,10 +18,14 @@ const CDN_HOSTS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {
@@ -38,7 +42,13 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Network-first for HTML navigation so updates from GitHub/Vercel apply immediately
+  // Selalu ambil version.json langsung dari server (jangan pernah di-cache)
+  if (url.pathname === '/version.json') {
+    event.respondWith(fetch(req, { cache: 'no-store' }));
+    return;
+  }
+
+  // Network-first untuk HTML agar pembaruan cepat terdeteksi
   if (req.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html')) {
     event.respondWith(
       fetch(req)
@@ -54,7 +64,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-while-revalidate for local assets & CDN libraries
+  // Stale-while-revalidate untuk aset lokal & CDN library
   if (url.origin === self.location.origin || CDN_HOSTS.includes(url.hostname)) {
     event.respondWith(
       caches.match(req).then((cached) => {
