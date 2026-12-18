@@ -1829,13 +1829,17 @@
           });
         }
 
-        // Data rows + Full-Cell Images
+        // FASE 1: Tulis SEMUA baris data dulu dengan nomor baris & kolom eksplisit (0 baris kosong)
         const photoMode = settings.photoMode || 'stretch';
         const defaultReportNote = 'If claim report is not submitted in DMS system, it must be inserted here';
+        const startRow = (settings.includeExample !== false) ? 3 : 2;
+        const pendingImages = [];
 
         for (let i = 0; i < items.length; i++) {
           const it = items[i];
-          const row = ws.addRow([
+          const rowNum = startRow + i;
+          const row = ws.getRow(rowNum);
+          const rowData = [
             i + 1,
             it.market || settings.market || '',
             it.branch || settings.branch || '',
@@ -1850,37 +1854,43 @@
             '', '', '',
             it.dmsClaimNo || '',
             it.claimReport || defaultReportNote
-          ]);
+          ];
 
           row.height = 155;
-          row.eachCell({ includeEmpty: true }, (cell, colNum) => {
+          for (let colNum = 1; colNum <= 16; colNum++) {
+            const cell = row.getCell(colNum);
+            cell.value = rowData[colNum - 1];
             cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF000000' } };
             cell.alignment = { horizontal: colNum === 6 ? 'left' : 'center', vertical: 'middle', wrapText: true };
             cell.border = thinBorder;
-          });
+          }
+          row.commit();
 
-          // 0-indexed row untuk ExcelJS image anchor
-          const row0 = row.number - 1;
+          // Simpan antrean gambar untuk disematkan di Fase 2 (0-indexed row)
+          const row0 = rowNum - 1;
           const slotCols = [
             { key: 'before', col0: 11 }, // Kolom L
             { key: 'after',  col0: 12 }, // Kolom M
             { key: 'label',  col0: 13 }  // Kolom N
           ];
-
           for (const sc of slotCols) {
             const list = it.photos?.[sc.key] || [];
             if (list.length > 0) {
-              const b64 = await bakeCellPhotosToCanvasBase64(list, photoMode);
-              if (b64) {
-                const imgId = wb.addImage({ base64: b64, extension: 'jpeg' });
-                // EXACT integer twoCell anchor: 100% penuh sekolom tanpa celah & tanpa tumpang tindih!
-                ws.addImage(imgId, {
-                  tl: { col: sc.col0, row: row0 },
-                  br: { col: sc.col0 + 1, row: row0 + 1 },
-                  editAs: 'twoCell'
-                });
-              }
+              pendingImages.push({ row0, col0: sc.col0, list });
             }
+          }
+        }
+
+        // FASE 2: Sematkan seluruh foto setelah semua baris selesai ditulis (100% full-cell, 0 baris kosong)
+        for (const imgJob of pendingImages) {
+          const b64 = await bakeCellPhotosToCanvasBase64(imgJob.list, photoMode);
+          if (b64) {
+            const imgId = wb.addImage({ base64: b64, extension: 'jpeg' });
+            ws.addImage(imgId, {
+              tl: { col: imgJob.col0, row: imgJob.row0 },
+              br: { col: imgJob.col0 + 1, row: imgJob.row0 + 1 },
+              editAs: 'twoCell'
+            });
           }
         }
 
