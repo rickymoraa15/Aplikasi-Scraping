@@ -1,5 +1,5 @@
 {
-  "version": "1.03",
-  "notes": "Perbaikan presisi posisi import ratusan foto agar tidak geser antar baris/kolom",
+  "version": "1.04",
+  "notes": "Kolom Search dengan tulisan & scan foto (OCR + Barcode/QR) untuk No. Claim, SAP No. & Nama Part",
   "updatedAt": "2026-12-18"
 }

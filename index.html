@@ -165,13 +165,27 @@
 
     <!-- TAB 1: DAFTAR PART -->
     <div id="viewList" class="space-y-3">
-      <!-- Search & Dynamic Filters -->
+      <!-- Search (Tulisan & Foto OCR/Barcode) & Dynamic Filters -->
       <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-        <div class="relative sm:col-span-6">
-          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-          <input type="text" id="searchInput" oninput="onFilterChange()" placeholder="Cari No. Claim, SAP No, Nama Part, VIN..." class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/20 focus:border-slate-400" />
+        <div class="sm:col-span-7 flex items-center gap-1.5">
+          <div class="relative flex-1 min-w-0">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input type="text" id="searchInput" oninput="onSearchInput()" placeholder="Cari No. Claim, SAP No, Nama Part, VIN..." class="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/20 focus:border-slate-400" />
+            <button type="button" id="btnClearSearch" onclick="clearSearchAll()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100" title="Hapus pencarian">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <label class="relative shrink-0 inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-700 text-white text-xs font-semibold cursor-pointer select-none transition" title="Cari pakai Kamera (Baca No. Claim, SAP No., Nama Part)">
+            <input type="file" accept="image/*" capture="environment" class="sr-only-file" onchange="handleSearchPhoto(this)" />
+            <i data-lucide="scan-line" class="w-4 h-4 shrink-0"></i>
+            <span class="hidden xs:inline sm:inline">Scan</span>
+          </label>
+          <label class="relative shrink-0 inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl bg-white hover:bg-slate-100 active:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-semibold cursor-pointer select-none transition" title="Cari dari Foto Galeri">
+            <input type="file" accept="image/*" class="sr-only-file" onchange="handleSearchPhoto(this)" />
+            <i data-lucide="image" class="w-4 h-4 text-blue-600 shrink-0"></i>
+          </label>
         </div>
-        <div class="grid grid-cols-2 sm:col-span-6 gap-2">
+        <div class="grid grid-cols-2 sm:col-span-5 gap-2">
           <select id="filterModel" onchange="onFilterChange()" class="px-2.5 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/20">
             <option value="">Semua Tipe Mobil</option>
           </select>
@@ -180,6 +194,21 @@
             <option value="incomplete">Belum Lengkap</option>
             <option value="complete">Lengkap (3/3)</option>
           </select>
+        </div>
+      </div>
+
+      <!-- Banner Hasil Baca Foto (OCR / Barcode) -->
+      <div id="photoSearchBanner" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-2.5 flex items-start gap-2.5 text-xs">
+        <img id="psThumb" src="" alt="Foto Scan" class="w-12 h-12 rounded-lg object-cover border border-blue-200 bg-white shrink-0" />
+        <div class="flex-1 min-w-0 space-y-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div id="psTitle" class="font-bold text-blue-950 leading-snug">Hasil baca foto</div>
+              <div id="psSubtitle" class="text-[11px] text-blue-700 leading-snug truncate"></div>
+            </div>
+            <button type="button" onclick="clearSearchAll()" class="px-2 py-1 rounded-lg bg-white hover:bg-blue-100 text-blue-800 border border-blue-200 text-[11px] font-semibold shrink-0">Reset</button>
+          </div>
+          <div id="psChips" class="flex flex-wrap gap-1"></div>
         </div>
       </div>
 
@@ -403,7 +432,7 @@
         <!-- Versi & Cek Update -->
         <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
           <div class="min-w-0">
-            <div class="text-[11px] font-bold text-slate-800">Versi Aplikasi: <span id="setAppVersion">v1.03</span></div>
+            <div class="text-[11px] font-bold text-slate-800">Versi Aplikasi: <span id="setAppVersion">v1.04</span></div>
             <div id="setUpdateStatus" class="text-[10px] text-slate-500 truncate">Otomatis cek saat online</div>
           </div>
           <button type="button" onclick="checkForUpdates(true)" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold flex items-center gap-1 transition shrink-0">
@@ -627,7 +656,7 @@
     // =========================================================
     // 1. STATE & INDEXEDDB (1 PERANGKAT = 1 DATABASE PRIVAT)
     // =========================================================
-    const APP_VERSION = '1.03';
+    const APP_VERSION = '1.04';
     const DB_NAME = 'claim_part_destruction_pwa_v1';
     const DB_VERSION = 1;
     const PAGE_SIZE = 15;
@@ -1225,8 +1254,15 @@
     // =========================================================
     // 4. RENDERING (LIST & MODE FOTO)
     // =========================================================
+    function normalizeSearchCompact(s) {
+      return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
     function getFilteredItems() {
-      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const qRaw = document.getElementById('searchInput').value.trim();
+      const q = qRaw.toLowerCase();
+      const qCompact = normalizeSearchCompact(qRaw);
+      const qTokens = q.split(/\s+/).filter(Boolean);
       const m = document.getElementById('filterModel').value;
       const st = document.getElementById('filterStatus').value;
 
@@ -1235,11 +1271,329 @@
         if (st === 'complete' && !isPartComplete(it)) return false;
         if (st === 'incomplete' && isPartComplete(it)) return false;
         if (q) {
-          const hay = [it.dmsClaimNo, it.sapNo, it.partName, it.vehicleModel, it.vin, it.branch].join(' ').toLowerCase();
-          if (!hay.includes(q)) return false;
+          const fields = [it.dmsClaimNo, it.sapNo, it.partName, it.vehicleModel, it.vin, it.branch, it.claimReport];
+          const hay = fields.join(' ').toLowerCase();
+          if (hay.includes(q)) return true;
+          if (qCompact.length >= 4 && fields.some((f) => normalizeSearchCompact(f).includes(qCompact))) return true;
+          if (qTokens.length > 1 && qTokens.every((tk) => hay.includes(tk))) return true;
+          return false;
         }
         return true;
       });
+    }
+
+    function onSearchInput() {
+      const val = document.getElementById('searchInput').value;
+      const btn = document.getElementById('btnClearSearch');
+      if (btn) btn.classList.toggle('hidden', !val);
+      onFilterChange();
+    }
+
+    function clearSearchAll() {
+      const inp = document.getElementById('searchInput');
+      if (inp) inp.value = '';
+      const btn = document.getElementById('btnClearSearch');
+      if (btn) btn.classList.add('hidden');
+      const banner = document.getElementById('photoSearchBanner');
+      if (banner) banner.classList.add('hidden');
+      onFilterChange();
+    }
+
+    function applySearchChip(text) {
+      const inp = document.getElementById('searchInput');
+      if (!inp) return;
+      inp.value = text;
+      document.getElementById('filterModel').value = '';
+      document.getElementById('filterStatus').value = '';
+      onSearchInput();
+    }
+
+    // =========================================================
+    // 4B. CARI DENGAN FOTO (BARCODE/QR + OCR TESSERACT.JS)
+    // =========================================================
+    let tesseractLoadPromise = null;
+    function loadTesseractLib() {
+      if (window.Tesseract) return Promise.resolve(window.Tesseract);
+      if (tesseractLoadPromise) return tesseractLoadPromise;
+      tesseractLoadPromise = new Promise((resolve, reject) => {
+        const sc = document.createElement('script');
+        sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        sc.async = true;
+        sc.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error('Tesseract gagal dimuat'));
+        sc.onerror = () => {
+          tesseractLoadPromise = null;
+          reject(new Error('Gagal memuat mesin baca foto (butuh internet pertama kali)'));
+        };
+        document.head.appendChild(sc);
+      });
+      return tesseractLoadPromise;
+    }
+
+    function ocrDigitNormalize(s) {
+      return String(s || '').toUpperCase()
+        .replace(/[^A-Z0-9]/g, '')
+        .replace(/[OQ]/g, '0')
+        .replace(/[IL]/g, '1')
+        .replace(/S/g, '5')
+        .replace(/B/g, '8')
+        .replace(/Z/g, '2');
+    }
+
+    function prepareImageForOcr(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Gagal membaca file foto'));
+        reader.onload = (ev) => {
+          const thumbUrl = ev.target.result;
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1500;
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (w > maxDim || h > maxDim) {
+              const r = Math.min(maxDim / w, maxDim / h);
+              w = Math.round(w * r);
+              h = Math.round(h * r);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+
+            // Tingkatkan kontras grayscale agar tulisan stiker/label lebih tajam dibaca OCR
+            try {
+              const imgData = ctx.getImageData(0, 0, w, h);
+              const d = imgData.data;
+              const contrast = 1.35;
+              const intercept = 128 * (1 - contrast);
+              for (let i = 0; i < d.length; i += 4) {
+                const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                const v = Math.max(0, Math.min(255, gray * contrast + intercept));
+                d[i] = d[i + 1] = d[i + 2] = v;
+              }
+              ctx.putImageData(imgData, 0, 0);
+            } catch (_) {}
+
+            resolve({ img, canvas, thumbUrl });
+          };
+          img.onerror = () => reject(new Error('Format gambar tidak valid'));
+          img.src = thumbUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function detectBarcodesInImage(imgEl) {
+      const results = [];
+      if (!('BarcodeDetector' in window)) return results;
+      try {
+        const detector = new BarcodeDetector({
+          formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'data_matrix', 'pdf417']
+        });
+        const detected = await detector.detect(imgEl);
+        for (const b of detected || []) {
+          const v = (b.rawValue || '').trim();
+          if (v && !results.includes(v)) results.push(v);
+        }
+      } catch (_) {}
+      return results;
+    }
+
+    function matchItemsFromPhotoText(rawText, barcodeTexts = []) {
+      const combined = [ ...barcodeTexts, rawText ].join(' 
+ ');
+      const upper = combined.toUpperCase();
+      const compact = upper.replace(/[^A-Z0-9]/g, '');
+      const digitNorm = ocrDigitNormalize(upper);
+      const stopWords = new Set(['ASSY', 'ASSEMBLY', 'PART', 'PARTS', 'SUB', 'THE', 'AND', 'FOR', 'WITH', 'LEFT', 'RIGHT', 'FRONT', 'REAR', 'UPPER', 'LOWER', 'BYD', 'DENZA', 'MADE', 'CHINA', 'QTY', 'PCS', 'DATE']);
+
+      const matches = [];
+
+      for (const it of items) {
+        let bestScore = 0;
+        let matchField = '';
+        let matchValue = '';
+
+        // 1. Cek No. Claim
+        const claim = (it.dmsClaimNo || '').trim();
+        if (claim.length >= 6) {
+          const cComp = claim.toUpperCase().replace(/[^A-Z0-9]/g, '');
+          const cDig = ocrDigitNormalize(claim);
+          if (compact.includes(cComp) || digitNorm.includes(cDig)) {
+            bestScore = 100;
+            matchField = 'No. Claim';
+            matchValue = claim;
+          } else if (cComp.length >= 10) {
+            const tail = cComp.slice(-10);
+            if (compact.includes(tail) || digitNorm.includes(ocrDigitNormalize(tail))) {
+              bestScore = 96;
+              matchField = 'No. Claim';
+              matchValue = claim;
+            }
+          }
+        }
+
+        // 2. Cek SAP No. / No. Part
+        const sap = (it.sapNo || '').trim();
+        if (sap.length >= 5 && bestScore < 95) {
+          const sComp = sap.toUpperCase().replace(/[^A-Z0-9]/g, '');
+          const sDig = ocrDigitNormalize(sap);
+          const sBase = sap.split('-')[0].replace(/[^A-Z0-9]/gi, '').toUpperCase();
+          if (compact.includes(sComp) || (sDig.length >= 6 && digitNorm.includes(sDig))) {
+            bestScore = 95;
+            matchField = 'SAP No.';
+            matchValue = sap;
+          } else if (sBase.length >= 7 && (compact.includes(sBase) || digitNorm.includes(ocrDigitNormalize(sBase)))) {
+            bestScore = 92;
+            matchField = 'SAP No.';
+            matchValue = sap;
+          }
+        }
+
+        // 3. Cek VIN
+        const vin = (it.vin || '').trim();
+        if (vin.length >= 8 && bestScore < 90) {
+          const vComp = vin.toUpperCase().replace(/[^A-Z0-9]/g, '');
+          const vTail = vComp.slice(-8);
+          if (compact.includes(vComp) || (vTail.length >= 8 && (compact.includes(vTail) || digitNorm.includes(ocrDigitNormalize(vTail))))) {
+            bestScore = 90;
+            matchField = 'VIN';
+            matchValue = vin;
+          }
+        }
+
+        // 4. Cek Nama Spare Part (kata-kata khas)
+        const pname = (it.partName || '').trim();
+        if (pname && bestScore < 85) {
+          const pWords = pname.toUpperCase().split(/[^A-Z0-9]+/).filter((w) => w.length >= 3 && !stopWords.has(w));
+          if (pWords.length > 0) {
+            const matchedWords = pWords.filter((w) => upper.includes(w));
+            const ratio = matchedWords.length / pWords.length;
+            if ((matchedWords.length >= 2 && ratio >= 0.45) || (matchedWords.length === 1 && matchedWords[0].length >= 6 && pWords.length <= 2)) {
+              const sc = Math.round(55 + ratio * 28);
+              if (sc > bestScore) {
+                bestScore = sc;
+                matchField = 'Nama Part';
+                matchValue = matchedWords.slice(0, 3).join(' ');
+              }
+            }
+          }
+        }
+
+        if (bestScore > 0) {
+          matches.push({ item: it, score: bestScore, field: matchField, value: matchValue });
+        }
+      }
+
+      matches.sort((a, b) => b.score - a.score);
+
+      // Ekstrak kandidat kode/teks untuk tombol chip cepat
+      const chips = [];
+      const addChip = (label, value, matched = false) => {
+        const cleanVal = String(value || '').trim();
+        if (!cleanVal || cleanVal.length < 3) return;
+        if (!chips.some((c) => c.value.toUpperCase() === cleanVal.toUpperCase())) {
+          chips.push({ label, value: cleanVal, matched });
+        }
+      };
+
+      matches.slice(0, 4).forEach((m) => addChip(`${m.field}: ${m.value}`, m.value, true));
+      barcodeTexts.forEach((b) => addChip(`QR/Barcode: ${b}`, b, false));
+
+      const claimRegex = /AP[A-Z0-9_-]{8,}/g;
+      const sapRegex = /\d{6,10}-\d{2}/g;
+      const vinRegex = /[A-HJ-NPR-Z0-9]{17}/g;
+      (upper.match(claimRegex) || []).slice(0, 3).forEach((v) => addChip(`Claim: ${v}`, v, false));
+      (upper.match(sapRegex) || []).slice(0, 3).forEach((v) => addChip(`SAP: ${v}`, v, false));
+      (upper.match(vinRegex) || []).slice(0, 2).forEach((v) => addChip(`VIN: ${v}`, v, false));
+
+      if (chips.length === 0) {
+        const fallbackWords = upper.split(/[^A-Z0-9-]+/).filter((w) => w.length >= 4 && !stopWords.has(w)).slice(0, 5);
+        fallbackWords.forEach((w) => addChip(w, w, false));
+      }
+
+      return { matches, chips };
+    }
+
+    async function handleSearchPhoto(inputEl) {
+      const file = inputEl.files?.[0];
+      if (!file) return;
+      inputEl.value = '';
+
+      if (items.length === 0) {
+        showToast('Belum ada data part. Import Excel dulu sebelum mencari.', 'warning');
+        return;
+      }
+
+      showLoading('Menyiapkan foto...');
+      try {
+        const { img, canvas, thumbUrl } = await prepareImageForOcr(file);
+        showLoading('Memindai Barcode / QR...');
+        const barcodes = await detectBarcodesInImage(img);
+
+        // Cek dulu apakah barcode/QR langsung cocok dengan data yang ada (super cepat!)
+        let ocrText = '';
+        let result = barcodes.length > 0 ? matchItemsFromPhotoText('', barcodes) : { matches: [], chips: [] };
+
+        if (result.matches.length === 0) {
+          showLoading('Memuat mesin baca tulisan...');
+          const Tesseract = await loadTesseractLib();
+          const ocrRes = await Tesseract.recognize(canvas, 'eng', {
+            logger: (m) => {
+              if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+                showLoading(`Membaca tulisan di foto... ${Math.round(m.progress * 100)}%`);
+              } else if (m.status === 'loading language traineddata') {
+                showLoading('Mengunduh kamus baca foto (1x saja)...');
+              }
+            }
+          });
+          ocrText = (ocrRes?.data?.text || '').trim();
+          result = matchItemsFromPhotoText(ocrText, barcodes);
+        }
+
+        // Tampilkan hasil di banner
+        const banner = document.getElementById('photoSearchBanner');
+        document.getElementById('psThumb').src = thumbUrl;
+        const titleEl = document.getElementById('psTitle');
+        const subEl = document.getElementById('psSubtitle');
+        const chipsEl = document.getElementById('psChips');
+
+        if (result.matches.length > 0) {
+          const top = result.matches[0];
+          const inp = document.getElementById('searchInput');
+          inp.value = top.value;
+          document.getElementById('btnClearSearch').classList.remove('hidden');
+          document.getElementById('filterModel').value = '';
+          document.getElementById('filterStatus').value = '';
+
+          const matchedCount = getFilteredItems().length;
+          titleEl.textContent = `Ditemukan ${matchedCount} part cocok (${top.field}: ${top.value})`;
+          subEl.textContent = top.item.partName || '';
+          showToast(`Cocok ${top.field}: ${top.value}`, 'success');
+        } else {
+          const previewText = [ ...barcodes, ocrText ].join(' ').replace(/\s+/g, ' ').trim();
+          titleEl.textContent = 'Belum ada data yang persis cocok dari foto';
+          subEl.textContent = previewText ? `Terbaca: "${previewText.slice(0, 90)}"` : 'Tulisan tidak terbaca jelas — coba foto lebih dekat & terang.';
+          showToast('Tidak ada data cocok, coba pilih kata kunci atau foto ulang', 'warning');
+        }
+
+        chipsEl.innerHTML = result.chips.map((c) => `
+          <button type="button" onclick="applySearchChip('${escapeHtml(c.value).replace(/'/g, "\'")}')" class="px-2 py-0.5 rounded-full text-[11px] font-semibold border transition ${c.matched ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-500' : 'bg-white text-blue-800 border-blue-200 hover:bg-blue-100'}">${escapeHtml(c.label)}</button>
+        `).join('');
+
+        banner.classList.remove('hidden');
+        if (activeTab !== 'list') switchTab('list');
+        else onFilterChange();
+        lucide.createIcons();
+      } catch (err) {
+        console.error('Photo search error:', err);
+        showToast(err.message || 'Gagal membaca foto', 'error');
+      } finally {
+        hideLoading();
+      }
     }
 
     function updateStats() {
